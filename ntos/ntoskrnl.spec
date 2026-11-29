@@ -15,6 +15,7 @@
 @ stdcall CcGetDirtyPages(ptr ptr ptr ptr)
 @ stdcall CcGetFileObjectFromBcb(ptr)
 @ stdcall CcGetFileObjectFromSectionPtrs(ptr)
+@ stdcall CcGetFileObjectFromSectionPtrsRef(ptr)
 @ stdcall CcGetFlushedValidData(ptr long)
 @ stdcall CcGetLsnForFileObject(ptr ptr)
 @ stdcall CcInitializeCacheMap(ptr ptr long ptr ptr)
@@ -2026,7 +2027,6 @@
 @ stub -arch=win64 CcErrorCallbackRoutine
 @ stub -arch=win64 CcFlushCacheToLsn
 @ stub -arch=win64 CcGetCachedDirtyPageCountForFile
-@ stub -arch=win64 CcGetFileObjectFromSectionPtrsRef
 @ stub -arch=win64 CcGetNumberOfMappedPages
 @ stub -arch=win64 CcInitializeCacheMapEx
 @ stub -arch=win64 CcInitializeCacheMapEx2
@@ -2724,7 +2724,7 @@
 @ stdcall NtQueryInformationResourceManager(ptr long ptr long ptr)
 @ stdcall NtQueryInformationTransaction(ptr long ptr long ptr)
 @ stdcall NtQueryInformationTransactionManager(ptr long ptr long ptr)
-@ stub -arch=win64 NtQuerySecurityAttributesToken
+@ stdcall -arch=win64 NtQuerySecurityAttributesToken(ptr ptr long ptr long ptr)
 @ stdcall -version=0x601+ -arch=win64 NtQuerySystemInformationEx(long ptr long ptr long ptr)
 @ stdcall NtReadOnlyEnlistment(ptr ptr)
 @ stdcall NtRecoverEnlistment(ptr ptr)
@@ -3368,7 +3368,7 @@
 @ stdcall ZwQueryInformationTransaction(ptr long ptr long ptr)
 @ stdcall ZwQueryInformationTransactionManager(ptr long ptr long ptr)
 @ stdcall ZwQueryLicenseValue(ptr ptr ptr long ptr)
-@ stub -arch=win64 ZwQuerySecurityAttributesToken
+@ stdcall -arch=win64 ZwQuerySecurityAttributesToken(ptr ptr long ptr long ptr)
 @ stub -arch=win64 ZwQuerySecurityPolicy
 @ stdcall -version=0x601+ -arch=win64 ZwQuerySystemInformationEx(long ptr long ptr long ptr)
 @ stdcall -version=0x602+ -arch=win64 ZwQueryWnfStateData(ptr ptr ptr ptr ptr ptr)
@@ -3387,7 +3387,7 @@
 @ stdcall ZwSetInformationResourceManager(ptr long ptr long)
 @ stdcall ZwSetInformationTransaction(ptr long ptr long)
 @ stdcall -arch=win64 ZwSetInformationVirtualMemory()
-@ stub -arch=win64 ZwSetTimerEx
+@ stdcall ZwSetTimerEx(ptr long ptr long)
 @ stdcall ZwTraceControl(long ptr long ptr long ptr)
 @ stdcall -version=0x602+ -arch=win64 ZwUpdateWnfStateData(ptr ptr long ptr ptr long long)
 @ stdcall -arch=arm64 ZwWaitForAlertByThreadId(ptr ptr)

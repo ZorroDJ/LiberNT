@@ -1,6 +1,7 @@
 
 list(APPEND SOURCE
     AcpiDeviceCapabilities.c
+    ClassAddProperty.c
     CfgMgr32EnumSubkeys.c
     ClassInstallParams.c
     devclass.c
@@ -8,6 +9,7 @@ list(APPEND SOURCE
     DeviceDescription.c
     DeviceExtension.c
     DeviceInterfaceAlias.c
+    DisabledService.c
     KmdfServiceSection.c
     PackageRootDevice.c
     DriverFeatureScore.c

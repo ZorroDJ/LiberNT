@@ -8,7 +8,10 @@ add_subdirectory(werhandler)
 add_message_headers(ANSI FormatMessage.mc)
 
 list(APPEND SOURCE
+    HeapGrowInPlace.c
     ApiSetHosts.c
+    ExportForwarders.c
+    PackageInfo.c
     BackupSemanticsAccess.c
     FileSecurityCache.c
     ActCtxDependencyVersions.c
@@ -160,6 +163,7 @@ list(APPEND SOURCE
     PerfProvider.c
     Pipes.c
     PackageIdentity.c
+    PackageInfoReference.c
     PackageNames.c
     ParentHandleList.c
     PixeloramaCompat.c
@@ -249,6 +253,8 @@ list(APPEND SOURCE
 list(APPEND PCH_SKIP_SOURCE
     ../advapi32/svchlp.c
     FileSecurityCache.c
+    MapViewOfFile3.c
+    TokenExports.c
     testlist.c)
 
 add_executable(kernel32_apitest

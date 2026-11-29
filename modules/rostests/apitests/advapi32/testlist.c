@@ -9,6 +9,7 @@ extern void func_ControlServiceEx(void);
 extern void func_CopySid(void);
 extern void func_FileSecurityOwner(void);
 extern void func_RedistributableFileOwner(void);
+extern void func_CreateProcessAsUserToken(void);
 extern void func_CreateProcessWithToken(void);
 extern void func_CreateProcessWithTokenChild(void);
 extern void func_CreateService(void);
@@ -54,6 +55,7 @@ extern void func_RegLoadMUIString(void);
 extern void func_RegOpenKeyExW(void);
 extern void func_RegOpenKeyTransacted(void);
 extern void func_RegQueryInfoKey(void);
+extern void func_PerfData(void);
 extern void func_RegQueryValueExW(void);
 extern void func_RestrictedTokenUser(void);
 extern void func_RtlEncryptMemory(void);
@@ -69,6 +71,7 @@ extern void func_ServiceDisplay(void);
 extern void func_ServiceEnv(void);
 extern void func_ServiceRegistryState(void);
 extern void func_TriggerInfo(void);
+extern void func_WaitChain(void);
 extern void func_ServiceNetwork(void);
 extern void func_ServicePowerSetting(void);
 extern void func_StartServiceCtrlDispatcher(void);
@@ -87,6 +90,7 @@ const struct test winetest_testlist[] =
     { "CopySid", func_CopySid },
     { "FileSecurityOwner", func_FileSecurityOwner },
     { "RedistributableFileOwner", func_RedistributableFileOwner },
+    { "CreateProcessAsUserToken", func_CreateProcessAsUserToken },
     { "CreateProcessWithToken", func_CreateProcessWithToken },
     { "CreateProcessWithTokenChild", func_CreateProcessWithTokenChild },
     { "CreateService", func_CreateService },
@@ -132,6 +136,7 @@ const struct test winetest_testlist[] =
     { "RegQueryInfoKey", func_RegQueryInfoKey },
     { "RegOpenKeyExW", func_RegOpenKeyExW },
     { "RegOpenKeyTransacted", func_RegOpenKeyTransacted },
+    { "PerfData", func_PerfData },
     { "RegQueryValueExW", func_RegQueryValueExW },
     { "RestrictedTokenUser", func_RestrictedTokenUser },
     { "RtlEncryptMemory", func_RtlEncryptMemory },
@@ -147,6 +152,7 @@ const struct test winetest_testlist[] =
     { "ServiceEnv", func_ServiceEnv },
     { "ServiceRegistryState", func_ServiceRegistryState },
     { "TriggerInfo", func_TriggerInfo },
+    { "WaitChain", func_WaitChain },
     { "ServiceNetwork", func_ServiceNetwork },
     { "ServicePowerSetting", func_ServicePowerSetting },
     { "StartServiceCtrlDispatcher", func_StartServiceCtrlDispatcher },

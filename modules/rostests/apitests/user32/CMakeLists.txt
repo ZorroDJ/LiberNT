@@ -1,6 +1,7 @@
 add_subdirectory(makeimg)
 
 list(APPEND SOURCE
+    TouchProximity.c
     AltTabHook.c
     AnimatedCursor.c
     AttachThreadInput.c
@@ -14,6 +15,7 @@ list(APPEND SOURCE
     CloseWindow.c
     ClipboardAccess.c
     ClipboardData.c
+    DeleteItemMessage.c
     FrameMetrics.c
     ComboBox.c
     ControlColorOtherThread.c
@@ -123,6 +125,8 @@ list(APPEND SOURCE
     OwnerDestroy.c
     OwnerDrawButtonCues.c
     PersianLayout.c
+    ArabicText.c
+    WindowMirroring.c
     PhysicalPoint.c
     PhysicalToLogicalPoint.c
     LogicalToPhysicalPoint.c

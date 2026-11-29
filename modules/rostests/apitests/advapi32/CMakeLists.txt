@@ -9,6 +9,7 @@ list(APPEND SOURCE
     CopySid.c
     FileSecurityOwner.c
     RedistributableFileOwner.c
+    CreateProcessAsUserToken.c
     CreateProcessWithToken.c
     CreateProcessWithTokenChild.c
     CreateService.c
@@ -53,10 +54,12 @@ list(APPEND SOURCE
     RegOpenKeyExW.c
     RegOpenKeyTransacted.c
     RegQueryInfoKey.c
+    PerfData.c
     RegQueryValueExW.c
     RestrictedTokenUser.c
     RtlEncryptMemory.c
     SaferIdentifyLevel.c
+    WaitChain.c
     SaferLevels.c
     SaferRules.c
     SeclogonCaller.c
