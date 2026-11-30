@@ -78,6 +78,10 @@ static MSVCRT_matherr_func MSVCRT_default_matherr_func = NULL;
 BOOL sse2_supported;
 static BOOL sse2_enabled;
 
+#if defined(__REACTOS__) && defined(CRTMATH_FMA3) && _MSVCR_VER>=120
+int __cdecl __acrt_initialize_fma3(void);
+#endif
+
 void msvcrt_init_math( void *module )
 {
     sse2_supported = IsProcessorFeaturePresent( PF_XMMI64_INSTRUCTIONS_AVAILABLE );
@@ -85,6 +89,9 @@ void msvcrt_init_math( void *module )
     sse2_enabled = FALSE;
 #else
     sse2_enabled = sse2_supported;
+#endif
+#if defined(__REACTOS__) && defined(CRTMATH_FMA3) && _MSVCR_VER>=120
+    __acrt_initialize_fma3();
 #endif
 }
 
@@ -201,7 +208,7 @@ int CDECL _get_FMA3_enable(void)
 }
 # endif
 
-# if _MSVCR_VER>=120
+# if _MSVCR_VER>=120 && !(defined(__REACTOS__) && defined(CRTMATH_FMA3))
 /*********************************************************************
  *      _set_FMA3_enable (MSVCR120.@)
  */
@@ -422,6 +429,26 @@ double CDECL MSVCRT_exp( double x )
 #endif
 
 extern short CDECL _dclass(double x);
+
+double CDECL MSVCRT_frexp( double x, int *exp )
+{
+    short classify = _dclass( x );
+
+    if (classify == FP_ZERO)
+    {
+        *exp = 0;
+        return 0.0;
+    }
+
+    if (classify == FP_INFINITE || classify == FP_NAN)
+    {
+        *exp = -1;
+        *_errno() = EDOM;
+        return classify == FP_NAN ? x : ret_nan( FALSE );
+    }
+
+    return frexp( x, exp );
+}
 
 static BOOL sqrt_validate( double *x, BOOL update_sw )
 {

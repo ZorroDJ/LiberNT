@@ -31,9 +31,11 @@ extern void func_LegacyDeviceParent(void);
 extern void func_NetInterfaceNames(void);
 extern void func_NewDeviceInstall(void);
 extern void func_ParentIdPrefix(void);
+extern void func_PciBridgeInterrupt(void);
 extern void func_PciBridgeWindows(void);
 extern void func_PciDebuggerDevice(void);
 extern void func_PciDeviceIds(void);
+extern void func_PciPortResources(void);
 extern void func_DisableableParents(void);
 extern void func_HalDeviceIds(void);
 extern void func_ProcessorDeviceIds(void);
@@ -85,9 +87,11 @@ const struct test winetest_testlist[] =
     { "NetInterfaceNames", func_NetInterfaceNames },
     { "NewDeviceInstall", func_NewDeviceInstall },
     { "ParentIdPrefix", func_ParentIdPrefix },
+    { "PciBridgeInterrupt", func_PciBridgeInterrupt },
     { "PciBridgeWindows", func_PciBridgeWindows },
     { "PciDebuggerDevice", func_PciDebuggerDevice },
     { "PciDeviceIds", func_PciDeviceIds },
+    { "PciPortResources", func_PciPortResources },
     { "DisableableParents", func_DisableableParents },
     { "HalDeviceIds", func_HalDeviceIds },
     { "ProcessorDeviceIds", func_ProcessorDeviceIds },

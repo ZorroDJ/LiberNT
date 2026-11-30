@@ -1860,7 +1860,7 @@
 @ stdcall -arch=win64 NtWriteFileGather()
 @ stdcall ObDereferenceObjectDeferDelete(ptr)
 @ stdcall -arch=win64 ObDuplicateObject()
-@ stdcall -arch=win64 ObIsKernelHandle()
+@ stdcall ObIsKernelHandle(ptr)
 @ stdcall -arch=win64 ObReferenceObjectSafe()
 @ stdcall -arch=win64 PsReferenceProcessFilePointer()
 @ stdcall -arch=win64 PsResumeProcess()
@@ -2305,8 +2305,8 @@
 @ stub -arch=win64 FsRtlQueryMaximumVirtualDiskNestingLevel
 @ stub -arch=win64 FsRtlRegisterFltMgrCalls
 @ stub -arch=win64 FsRtlRegisterMupCalls
-@ stub -arch=win64 FsRtlRegisterUncProviderEx
-@ stub -arch=win64 FsRtlRegisterUncProviderEx2
+@ stdcall FsRtlRegisterUncProviderEx(ptr ptr ptr long)
+@ stdcall FsRtlRegisterUncProviderEx2(ptr ptr ptr ptr)
 @ stub -arch=win64 FsRtlReleaseEofLock
 @ stub -arch=win64 FsRtlReleaseFileNameInformation
 @ stub -arch=win64 FsRtlReleaseHeaderMutex
@@ -2649,7 +2649,7 @@
 @ stub -arch=win64 MmAddVerifierSpecialThunks
 @ stub -arch=win64 MmAllocateContiguousMemoryEx
 @ stdcall -arch=win64 MmAllocateContiguousMemorySpecifyCacheNode(long long long long long long long long long)
-@ stdcall -arch=win64 MmAllocateContiguousNodeMemory(long long long long long long long long long)
+@ stdcall MmAllocateContiguousNodeMemory(long long long long long long long long long)
 @ stub -arch=win64 MmAllocateMappingAddressEx
 @ stdcall MmAllocateMdlForIoSpace(ptr long ptr)
 @ stub -arch=win64 MmAllocateMemoryRanges
@@ -2674,7 +2674,7 @@
 @ stdcall -arch=win64,arm MmIsDriverVerifyingByAddress(ptr)
 @ stub -arch=win64 MmIsFileSectionActive
 @ stub -arch=arm64 MmLockPreChargedPagedPool
-@ stdcall -arch=win64 MmMapIoSpaceEx(long long long long)
+@ stdcall MmMapIoSpaceEx(long long long long)
 @ stub -arch=win64 MmMapMdl
 @ stub -arch=win64 MmMapMemoryDumpMdlEx
 @ stdcall MmMapViewInSessionSpaceEx(ptr ptr ptr ptr ptr) MmpMapViewInSessionSpaceEx

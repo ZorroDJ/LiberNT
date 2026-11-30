@@ -10,6 +10,9 @@ include_directories(${REACTOS_SOURCE_DIR}/ntos/include)
 spec2def(ntdll_apitest.exe ntdll_apitest.spec)
 
 list(APPEND SOURCE_CRT_TESTS
+    ../crt/_i64toa.c
+    ../crt/isascii.c
+    ../crt/isctype.c
     ../crt/_snprintf.c
     ../crt/_snwprintf.c
     ../crt/_stricmp.c
@@ -31,6 +34,7 @@ list(APPEND SOURCE_CRT_TESTS
     ../crt/strlen.c
     ../crt/strtoul.c
     ../crt/wcstombs.c
+    ../crt/wcsstr.c
     ../crt/wcstoul.c
 )
 
@@ -74,6 +78,7 @@ list(APPEND SOURCE
     LdrForwarderPath.c
     LdrGetDllHandleByName.c
     LdrLoadDll.c
+    LdrLoadILonlyLegacyStamp.c
     LdrQueryProcessModuleInformation.c
     ResourceFile.c
     Breakpoint.c
@@ -213,6 +218,7 @@ list(APPEND SOURCE
     RtlExitUserProcess.c
     RtlFirstFreeAce.c
     RtlGenerate8dot3Name.c
+    RtlGetCurrentProcessorNumber.c
     RtlGetFullPathName_U.c
     RtlGetFullPathName_UEx.c
     RtlGetFullPathName_Ustr.c
@@ -226,6 +232,7 @@ list(APPEND SOURCE
     RtlHeapApis.c
     RtlGetProductInfo.c
     RtlGetThreadErrorMode.c
+    RtlPlaceholderCompatibilityMode.c
     RtlGetUnloadEventTrace.c
     RtlTryAcquirePebLock.c
     RtlHandle.c
@@ -302,6 +309,8 @@ elseif(ARCH STREQUAL "amd64")
         amd64/NullGsSelector.S
         amd64/x87Exception.S
     )
+elseif(ARCH STREQUAL "arm64")
+    list(APPEND SOURCE RtlVirtualUnwindEcContext.c)
 elseif(ARCH STREQUAL "riscv64")
     list(APPEND SOURCE InstructionCacheMigration.c)
 endif()

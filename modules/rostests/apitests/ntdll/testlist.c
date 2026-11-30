@@ -4,6 +4,9 @@
 
 extern void func_ThreadLastSystemCall(void);
 extern void func_NtNotifyChangeKey(void);
+extern void func__i64toa(void);
+extern void func_isascii(void);
+extern void func_isctype(void);
 extern void func__snprintf(void);
 extern void func__snwprintf(void);
 extern void func__stricmp(void);
@@ -26,6 +29,7 @@ extern void func_strlen(void);
 extern void func_strtoul(void);
 extern void func_wcstoul(void);
 extern void func_wcstombs(void);
+extern void func_wcsstr(void);
 
 extern void func_ApiSetMap(void);
 extern void func_AppendOnlyWrite(void);
@@ -45,6 +49,7 @@ extern void func_LdrFindResource_U(void);
 extern void func_LdrForwarderPath(void);
 extern void func_LdrGetDllHandleByName(void);
 extern void func_LdrLoadDll(void);
+extern void func_LdrLoadILonlyLegacyStamp(void);
 extern void func_LdrModuleEntry(void);
 extern void func_LdrQueryProcessModuleInformation(void);
 extern void func_load_notifications(void);
@@ -75,6 +80,9 @@ extern void func_RtlVirtualUnwindFragment(void);
 extern void func_RtlVirtualUnwindTailJump(void);
 extern void func_SyscallStub(void);
 extern void func_x87Exception(void);
+#endif
+#ifdef _M_ARM64
+extern void func_RtlVirtualUnwindEcContext(void);
 #endif
 #ifdef _M_RISCV64
 extern void func_InstructionCacheMigration(void);
@@ -189,6 +197,7 @@ extern void func_RtlDosSearchPath_Ustr(void);
 extern void func_RtlExitUserProcess(void);
 extern void func_RtlFirstFreeAce(void);
 extern void func_RtlGenerate8dot3Name(void);
+extern void func_RtlGetCurrentProcessorNumber(void);
 extern void func_RtlGetFullPathName_U(void);
 extern void func_RtlGetFullPathName_UEx(void);
 extern void func_RtlGetFullPathName_Ustr(void);
@@ -202,6 +211,7 @@ extern void func_RtlGetProcessHeaps(void);
 extern void func_RtlHeapApis(void);
 extern void func_RtlGetProductInfo(void);
 extern void func_RtlGetThreadErrorMode(void);
+extern void func_RtlPlaceholderCompatibilityMode(void);
 extern void func_RtlGetUnloadEventTrace(void);
 extern void func_RtlTryAcquirePebLock(void);
 extern void func_RtlHandle(void);
@@ -282,6 +292,9 @@ const struct test winetest_testlist[] =
     { "ThreadLastSystemCall", func_ThreadLastSystemCall },
     { "NtNotifyChangeKey", func_NtNotifyChangeKey },
     // CRT tests from ../crt
+    { "_i64toa", func__i64toa },
+    { "isascii", func_isascii },
+    { "isctype", func_isctype },
     { "_snprintf", func__snprintf },
     { "_snwprintf", func__snwprintf },
     { "_stricmp", func__stricmp },
@@ -304,6 +317,7 @@ const struct test winetest_testlist[] =
     { "strtoul", func_strtoul },
     { "wcstoul", func_wcstoul },
     { "wcstombs", func_wcstombs },
+    { "wcsstr", func_wcsstr },
 
     { "AppendOnlyWrite",                func_AppendOnlyWrite },
     { "BootLog",                        func_BootLog },
@@ -320,6 +334,7 @@ const struct test winetest_testlist[] =
     { "LdrForwarderPath",               func_LdrForwarderPath },
     { "LdrGetDllHandleByName",          func_LdrGetDllHandleByName },
     { "LdrLoadDll",                     func_LdrLoadDll },
+    { "LdrLoadILonlyLegacyStamp",        func_LdrLoadILonlyLegacyStamp },
     { "LdrModuleEntry",                 func_LdrModuleEntry },
     { "LdrQueryProcessModuleInformation", func_LdrQueryProcessModuleInformation },
     { "load_notifications",             func_load_notifications },
@@ -351,6 +366,9 @@ const struct test winetest_testlist[] =
     { "RtlVirtualUnwindTailJump",       func_RtlVirtualUnwindTailJump },
     { "SyscallStub",                    func_SyscallStub },
     { "x87Exception",                   func_x87Exception },
+#endif
+#ifdef _M_ARM64
+    { "RtlVirtualUnwindEcContext",      func_RtlVirtualUnwindEcContext },
 #endif
 #ifdef _M_RISCV64
     { "InstructionCacheMigration",      func_InstructionCacheMigration },
@@ -466,6 +484,7 @@ const struct test winetest_testlist[] =
     { "RtlExitUserProcess",             func_RtlExitUserProcess },
     { "RtlFirstFreeAce",                func_RtlFirstFreeAce },
     { "RtlGenerate8dot3Name",           func_RtlGenerate8dot3Name },
+    { "RtlGetCurrentProcessorNumber",   func_RtlGetCurrentProcessorNumber },
     { "RtlGetFullPathName_U",           func_RtlGetFullPathName_U },
     { "RtlGetFullPathName_UEx",         func_RtlGetFullPathName_UEx },
     { "RtlGetFullPathName_Ustr",        func_RtlGetFullPathName_Ustr },
@@ -479,6 +498,7 @@ const struct test winetest_testlist[] =
     { "RtlHeapApis",                    func_RtlHeapApis },
     { "RtlGetProductInfo",              func_RtlGetProductInfo },
     { "RtlGetThreadErrorMode",          func_RtlGetThreadErrorMode },
+    { "RtlPlaceholderCompatibilityMode", func_RtlPlaceholderCompatibilityMode },
     { "RtlGetUnloadEventTrace",         func_RtlGetUnloadEventTrace },
     { "RtlTryAcquirePebLock",           func_RtlTryAcquirePebLock },
     { "RtlHandle",                      func_RtlHandle },
