@@ -62,6 +62,12 @@ KMT_TESTFUNC Test_Dxgmms2VidMm;
 #ifdef KMT_DXGK_WDDM_ABI
 KMT_TESTFUNC Test_DxgkWddmAbi;
 #endif
+#ifdef KMT_KCSAN
+KMT_TESTFUNC Test_KernelRaceSampling;
+#endif
+#ifdef KMT_KASAN
+KMT_TESTFUNC Test_KernelPoolShadow;
+#endif
 #ifdef KMT_KUBSAN
 KMT_TESTFUNC Test_KubsanHandlers;
 #endif
@@ -93,6 +99,7 @@ KMT_TESTFUNC Test_ExCallbackExtra;
 KMT_TESTFUNC Test_ExFastMutexExtra;
 KMT_TESTFUNC Test_ExLookaside;
 KMT_TESTFUNC Test_ExPoolExtra;
+KMT_TESTFUNC Test_ExProbeForWrite;
 KMT_TESTFUNC Test_ExPushLock;
 KMT_TESTFUNC Test_ExResourceExtra;
 KMT_TESTFUNC Test_ExResourceStress;
@@ -570,6 +577,12 @@ const KMT_TEST TestList[] =
 #ifdef KMT_DXGK_WDDM_ABI
     { "DxgkWddmAbi",                       Test_DxgkWddmAbi },
 #endif
+#ifdef KMT_KCSAN
+    { "KernelRaceSampling",                Test_KernelRaceSampling },
+#endif
+#ifdef KMT_KASAN
+    { "KernelPoolShadow",                  Test_KernelPoolShadow },
+#endif
 #ifdef KMT_KUBSAN
     { "KubsanHandlers",                    Test_KubsanHandlers },
 #endif
@@ -601,6 +614,7 @@ const KMT_TEST TestList[] =
     { "ExCallbackExtra",                    Test_ExCallbackExtra },
     { "ExFastMutexExtra",                   Test_ExFastMutexExtra },
     { "ExPoolExtra",                        Test_ExPoolExtra },
+    { "ExProbeForWrite",                    Test_ExProbeForWrite },
     { "ExPushLock",                         Test_ExPushLock },
     { "ExResourceExtra",                    Test_ExResourceExtra },
     { "ExResourceStress",                   Test_ExResourceStress },
