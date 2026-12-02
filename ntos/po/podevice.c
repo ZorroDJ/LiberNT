@@ -567,3 +567,53 @@ PoQueryWatchdogTime(
     /* TODO: no device is timed while it answers, so none is ever given up on */
     return FALSE;
 }
+
+VOID
+NTAPI
+PoSetDeviceBusyEx(
+    _Inout_ PULONG IdlePointer)
+{
+    PDEVICE_OBJECT_POWER_EXTENSION Dope;
+
+    ASSERT(IdlePointer != NULL);
+    Dope = CONTAINING_RECORD(IdlePointer, DEVICE_OBJECT_POWER_EXTENSION, IdleCount);
+    InterlockedIncrement((PLONG)&Dope->BusyCount);
+}
+
+VOID
+NTAPI
+PoStartDeviceBusy(
+    _Inout_ PULONG IdlePointer)
+{
+    PDEVICE_OBJECT_POWER_EXTENSION Dope;
+
+    ASSERT(IdlePointer != NULL);
+    Dope = CONTAINING_RECORD(IdlePointer, DEVICE_OBJECT_POWER_EXTENSION, IdleCount);
+    InterlockedIncrement((PLONG)&Dope->BusyCount);
+    InterlockedIncrement((PLONG)&Dope->BusyReference);
+}
+
+VOID
+NTAPI
+PoEndDeviceBusy(
+    _Inout_ PULONG IdlePointer)
+{
+    PDEVICE_OBJECT_POWER_EXTENSION Dope;
+    LONG Reference;
+
+    ASSERT(IdlePointer != NULL);
+    Dope = CONTAINING_RECORD(IdlePointer, DEVICE_OBJECT_POWER_EXTENSION, IdleCount);
+    Reference = InterlockedDecrement((PLONG)&Dope->BusyReference);
+    ASSERT(Reference >= 0);
+}
+
+static PDEVICE_OBJECT PopWakeDevice;
+
+VOID
+NTAPI
+PoSetSystemWakeDevice(
+    _In_ PDEVICE_OBJECT DeviceObject)
+{
+    ASSERT(DeviceObject != NULL);
+    InterlockedExchangePointer((PVOID volatile *)&PopWakeDevice, DeviceObject);
+}

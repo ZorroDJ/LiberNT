@@ -233,6 +233,8 @@ typedef struct _WLSESSION
     BOOL SuppressStatus;
     BOOL TaskManHotkey;
     BOOL LockWkStaHotkey;
+    BOOL LiveSystem;
+    BOOL LiveSas;
     HWND SASWindow;
     HWINSTA InteractiveWindowStation;
     PWSTR InteractiveWindowStationName;
@@ -327,6 +329,10 @@ IsFirstLogon(
 BOOL
 CreateUserEnvironment(IN PWLSESSION Session);
 
+/* devnodes.c */
+VOID
+StartDeviceEventDelivery(VOID);
+
 /* notify.c */
 BOOL
 InitNotifications(VOID);
@@ -406,6 +412,9 @@ UpdateNamedObjectAccess(
 /* setup.c */
 DWORD
 GetSetupType(VOID);
+
+BOOL
+IsLiveSystem(VOID);
 
 BOOL
 RunSetup(VOID);
