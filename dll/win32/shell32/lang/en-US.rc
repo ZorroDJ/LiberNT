@@ -70,7 +70,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Create &shortcut", IDM_CREATELINK
         MENUITEM "&Delete", IDM_DELETE
-        MENUITEM "&Rename", IDM_RENAME //FIXME: accel is wrong, check the comment in "context menus" comment-section on how to proceed
+        MENUITEM "Rena&me", IDM_RENAME
         MENUITEM SEPARATOR
         MENUITEM "P&roperties", IDM_PROPERTIES
     END
@@ -948,6 +948,7 @@ BEGIN
     IDS_ANY_FILE "%s File"
 
     IDS_OPEN_VERB "&Open"
+    IDS_OPEN_NEW_WINDOW_VERB "Open in n&ew window"
     IDS_EXPLORE_VERB "E&xplore"
     IDS_RUNAS_VERB "Run as..."
     IDS_EDIT_VERB "Edit"

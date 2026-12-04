@@ -269,6 +269,7 @@ list(APPEND KMTEST_DRV_SOURCE
     ntos_io/IoPciExpressInterfaces.c
     ntos_io/IoPciEnumeration.c
     ntos_io/IoPciBridgeWindow.c
+    ntos_io/IoPciMaxPayload.c
     ntos_io/IoPciRom.c
     ntos_io/IoStackLimits.c
     ntos_io/IoVpb.c
@@ -281,6 +282,7 @@ list(APPEND KMTEST_DRV_SOURCE
     ntos_io/ZwWriteFileAppend.c
     ntos_kd/KdBootLog.c
     ntos_kd/KdBreakContinue.c
+    ntos_kd/KdFreezeThaw.c
     ntos_kd/KdTimeSlipEvent.c
     ntos_kd/KdbCliCommands.c
     ntos_kd/KdbContextCommands.c
@@ -455,6 +457,7 @@ list(APPEND KMTEST_DRV_SOURCE
     rtl/RtlGuidKM.c
     rtl/RtlImageKM.c
     rtl/CrtSecureKM.c
+    rtl/CrtSecureKMNarrow.c
     rtl/RtlQueryRegistryKM.c
     rtl/RtlHashTableKM.c
     rtl/RtlTimeKM.c
@@ -547,6 +550,7 @@ if(ARCH STREQUAL "arm64")
     add_asm_files(KMTEST_ARM64_CONTEXT_ASM kmArm64/RtlArm64Context-asm.S)
     list(APPEND KMTEST_DRV_SOURCE
         ${KMTEST_ARM64_CONTEXT_ASM}
+        hal/HalCrashDumpRegisters.c
         kmArm64/HalArm64Ipi.c
         kmArm64/HalArm64Layout.c
         kmArm64/KdArm64Layout.c
@@ -706,6 +710,7 @@ list(APPEND KMTEST_SOURCE
     fltmgr/fltmgr_scan/fltmgr_scan_user.c
     fltmgr/fltmgr_tx/fltmgr_tx_user.c
     fltmgr/fltmgr_volinfo/fltmgr_volinfo_user.c
+    fltmgr/fltmgr_extras/fltmgr_extras_user.c
     fltmgr/fltmgr_load/fltmgr_user.c
     fltmgr/fltmgr_register/fltmgr_reg_user.c
 

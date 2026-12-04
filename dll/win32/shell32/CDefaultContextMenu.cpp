@@ -761,6 +761,23 @@ static bool IsBuiltInDesktopNamespaceIcon(REFCLSID clsid)
            IsEqualCLSID(clsid, CLSID_ControlPanelStartupPage) || IsEqualCLSID(clsid, CLSID_RecycleBin);
 }
 
+static bool IsDesktopMenuSite(IUnknown *site)
+{
+    CComPtr<IShellView> view;
+    site->QueryInterface(IID_PPV_ARG(IShellView, &view));
+    if (!view)
+        IUnknown_QueryService(site, SID_SFolderView, IID_PPV_ARG(IShellView, &view));
+    if (!view)
+    {
+        CComPtr<IShellBrowser> browser;
+        if (SUCCEEDED(IUnknown_QueryService(site, SID_IShellBrowser, IID_PPV_ARG(IShellBrowser, &browser))) && browser)
+            browser->QueryActiveShellView(&view);
+    }
+
+    FOLDERSETTINGS settings;
+    return view && SUCCEEDED(view->GetCurrentInfo(&settings)) && (settings.fFlags & FWF_DESKTOP);
+}
+
 UINT
 CDefaultContextMenu::AddStaticContextMenusToMenu(
     HMENU hMenu,
@@ -822,6 +839,11 @@ CDefaultContextMenu::AddStaticContextMenusToMenu(
                 fState |= MFS_DEFAULT;
                 forceFirstPos++;
             }
+        }
+        else if (info.Verb.CompareNoCase(L"opennewwindow") == 0)
+        {
+            idVerbRes = IDS_OPEN_NEW_WINDOW_VERB;
+            hide = !(uFlags & CMF_OPTIMIZEFORINVOKE) && (!m_site || IsDesktopMenuSite(m_site));
         }
         else if (info.Verb.CompareNoCase(L"printto") == 0)
             hide = true;
@@ -1162,16 +1184,15 @@ HRESULT CDefaultContextMenu::DoPaste(LPCMINVOKECOMMANDINFOEX lpcmi, BOOL bLink)
         DWORD * pdwFlag = (DWORD*)GlobalLock(medium2.hGlobal);
         if (pdwFlag)
         {
-            if (*pdwFlag == DROPEFFECT_COPY)
-                dwKey = MK_CONTROL;
-            else
-                dwKey = MK_SHIFT;
+            if (GlobalSize(medium2.hGlobal) >= sizeof(*pdwFlag))
+                dwKey = *pdwFlag == DROPEFFECT_COPY ? MK_CONTROL : MK_SHIFT;
+            GlobalUnlock(medium2.hGlobal);
         }
         else
         {
             ERR("No drop effect obtained\n");
         }
-        GlobalUnlock(medium2.hGlobal);
+        ReleaseStgMedium(&medium2);
     }
 
     if (bLink)
@@ -1188,7 +1209,10 @@ HRESULT CDefaultContextMenu::DoPaste(LPCMINVOKECOMMANDINFOEX lpcmi, BOOL bLink)
     if (FAILED_UNEXPECTEDLY(hr))
         return hr;
 
-    SHSimulateDrop(pdrop, pda, dwKey, NULL, NULL);
+    if (!bLink && m_site && lpcmi->hwnd && !(lpcmi->fMask & CMIC_MASK_NOASYNC))
+        CFSDropTarget::SimulateClipboardPaste(pdrop, pda, dwKey);
+    else
+        SHSimulateDrop(pdrop, pda, dwKey, NULL, NULL);
 
     TRACE("CP result %x\n", hr);
     return S_OK;
@@ -1290,15 +1314,18 @@ HRESULT CDefaultContextMenu::DoCreateLink(LPCMINVOKECOMMANDINFOEX lpcmi)
 
 HRESULT CDefaultContextMenu::DoDelete(LPCMINVOKECOMMANDINFOEX lpcmi)
 {
-    HRESULT hr = _DoInvokeCommandCallback(lpcmi, DFM_CMD_DELETE);
-    if (hr == S_OK)
-        return hr;
+    if (m_pmcb || m_pfnmcb)
+    {
+        HRESULT hr = _DoInvokeCommandCallback(lpcmi, DFM_CMD_DELETE);
+        if (hr != S_FALSE)
+            return hr;
+    }
 
     if (!m_cidl || !m_pDataObj)
         return E_FAIL;
 
     CComPtr<IDropTarget> pDT;
-    hr = CRecyclerDropTarget_CreateInstance(IID_PPV_ARG(IDropTarget, &pDT));
+    HRESULT hr = CRecyclerDropTarget_CreateInstance(IID_PPV_ARG(IDropTarget, &pDT));
     if (FAILED_UNEXPECTEDLY(hr))
         return hr;
 
@@ -1343,7 +1370,6 @@ HRESULT CDefaultContextMenu::DoCopyOrCut(LPCMINVOKECOMMANDINFOEX lpcmi, BOOL bCo
 
 HRESULT CDefaultContextMenu::DoRename(LPCMINVOKECOMMANDINFOEX lpcmi)
 {
-    CComPtr<IShellBrowser> psb;
     HRESULT hr;
 
     hr = _DoInvokeCommandCallback(lpcmi, DFM_CMD_RENAME);
@@ -1353,15 +1379,19 @@ HRESULT CDefaultContextMenu::DoRename(LPCMINVOKECOMMANDINFOEX lpcmi)
     if (!m_site || !m_cidl)
         return E_FAIL;
 
-    /* Get a pointer to the shell browser */
-    hr = IUnknown_QueryService(m_site, SID_IShellBrowser, IID_PPV_ARG(IShellBrowser, &psb));
-    if (FAILED_UNEXPECTEDLY(hr))
-        return hr;
-
     CComPtr<IShellView> lpSV;
-    hr = psb->QueryActiveShellView(&lpSV);
-    if (FAILED_UNEXPECTEDLY(hr))
-        return hr;
+    hr = IUnknown_QueryService(m_site, SID_SFolderView, IID_PPV_ARG(IShellView, &lpSV));
+    if (FAILED(hr))
+    {
+        CComPtr<IShellBrowser> psb;
+        hr = IUnknown_QueryService(m_site, SID_IShellBrowser, IID_PPV_ARG(IShellBrowser, &psb));
+        if (FAILED_UNEXPECTEDLY(hr))
+            return hr;
+
+        hr = psb->QueryActiveShellView(&lpSV);
+        if (FAILED_UNEXPECTEDLY(hr))
+            return hr;
+    }
 
     SVSIF selFlags = SVSI_DESELECTOTHERS | SVSI_EDIT | SVSI_ENSUREVISIBLE | SVSI_FOCUSED | SVSI_SELECT;
     hr = lpSV->SelectItem(m_apidl[0], selFlags);
