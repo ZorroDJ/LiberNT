@@ -4,7 +4,7 @@
   <img src="media/graphics/branding/libernt-banner-darkmode-new.png" width="480" alt="LiberNT">
 </p>
 
-= Fast Introduction & Howto =
+## Fast Introduction & Howto
 
 LiberNT is a free/open-source Windows 11-like operating systems. It already includes ALSO an entire Ubuntu Linux subsystem. It supports real-hardware. It rocks. It's faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaast.
 
@@ -18,14 +18,15 @@ How to:
 * Boot & install. **WARNING**: like Windows, the LiberNT is not Linux-friendly and will erase GRUB (so you will need to boot a Linux rescue and repair your bootloader to regain dual-boot)
 * After booting, 99% you will not get networking / Internet (mandatory to get drivers): get an Android phone, connect it via USB cable, put in tethering and "botstrap" your wifi/fixed networking by downloading drivers from the Internet. That's all.
 
-= Latest news =
+## Origin of this fork and motivation
 
 * I now run my fork on my laptop, and I'm checking out the main LibreNT every day
-* I already found two big bugs: one on MTU of IP interfaces, [another on polling of Tablet](https://github.com/LiberNT/LiberNT/issues/725)
-* If you have an Intel laptop of circa 2018-2023 check it out (you can download the ISO and update the fork automatically)
-* I've integrated partial fixes on darkmode (uxtheme/system.c) on my complete solution here, to always stay in sync - ISO as always in the Release Zone
+* I want to remove all Microsoft shit on my network
+* I try to help the project by finding bugs and reporting patches
 
-= ZorroDJ LibreNT & ZUFUS  =
+# ZorroDJ LibreNT & ZUFUS 
+
+**Note:** now the dark mode is finally fixed! What follows is retained for historic reason.
 
 I fell in love with [LiberNT](https://github.com/LiberNT/LiberNT) immediately: this product is an atomic bomb, and it can be one of the most disruptive products, together with [ElixirOffice](https://github.com/leag1234/elixiroffice) (and [LibreOffice](https://github.com/libreoffice) itself), to remove the cancer represented by Microsoft products. Even for the most Linux-minded companies, the ones irreducibly committed to getting rid of their dependency on Microsoft products, it is practically impossible not to have Windows on some workstations for legacy reasons. LiberNT is a concrete hope: this GitHub fork contains my personal fix to DarkMode - keep reading about why...
 
@@ -52,19 +53,6 @@ The result is going from this to this:
 - Nonclient caption follows the effective dark mode state.
 - Unattended live-CD boot: no key wait, `TimeOut=0`, ISO 9660:1999 remaster that keeps
   El Torito BIOS/UEFI hybrid boot.
-
-## Where it lives
-
-- Branch: `darkmode`
-- Fork: https://github.com/ZorroDJ/LiberNT
-- Reference screenshots: [`darkmode-analysis/`](darkmode-analysis/)
-
-## Testing
-
-The patched build was compiled with RosBE (`--clang --release`, one job at a time) and
-tested in QEMU with the live ISO plus a virtual USB stick containing ZUFUS
-`4.16.2445-Z160-win64.exe`. Desktop, Explorer, taskbar, wxWidgets warning dialog and
-the whole ZUFUS window render dark; no assertions were logged on COM1.
 
 ## ISO builds synced with original LiberNT
 
