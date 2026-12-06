@@ -15,7 +15,7 @@ The auto-updates is supported, so after the first ISO install you can keep your 
 How to:
 
 * Download the ISO & put on your USB or CD-R (if you still have it!)
-* Boot & install. **WARNING**: like Windows, the LiberNT is not Linux-friendly and will erase GRUB (so you will need to boot a Linux rescue and repair your bootloader to regain dual-boot)
+* Boot & install. **WARNING**: like Windows, the LiberNT was not so Linux-friendly and erased GRUB (so you will need to boot a Linux rescue and repair your bootloader to regain dual-boot) - **I've finnally patched it and LiberNT will detect Grub and present a Linux entry**
 * After booting, 99% you will not get networking / Internet (mandatory to get drivers): get an Android phone, connect it via USB cable, put in tethering and "botstrap" your wifi/fixed networking by downloading drivers from the Internet. That's all.
 
 ## Origin of this fork and motivation
