@@ -71,6 +71,11 @@ jobs:
     - name: Verify fork automation
       run: python3 -m unittest discover -s .github/tests -v
 
+    - name: Verify thermal recovery and UEFI Linux discovery
+      run: |
+        python3 submodules/host-tests/ke/thermal-shutdown-test.py --root . --cc gcc
+        python3 submodules/host-tests/bootloader/grub-discovery-test.py --root . --cc gcc
+
     - name: Compute RosBE bootstrap SHA
       id: rosbe_spec
       run: |
