@@ -7,7 +7,7 @@
 
 #define COBJMACROS
 #include <windows.h>
-#include <d3d11.h>
+#include <d3d11_4.h>
 #include <stdlib.h>
 #include <wine/test.h>
 
@@ -258,6 +258,104 @@ static void TestDefaults(ID3D11VideoProcessor *Processor)
     ok(!Enabled && Rotation == D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY, "rotation %d %u\n", Enabled, Rotation);
 }
 
+static void TestContext1State(ID3D11VideoProcessorEnumerator *Enumerator, ID3D11VideoProcessor *Processor)
+{
+    ID3D11VideoProcessorEnumerator1 *Enumerator1 = NULL;
+    ID3D11VideoContext1 *Context1 = NULL;
+    DXGI_COLOR_SPACE_TYPE Space;
+    BOOL Enabled, FlipH, FlipV, Usage, Supported;
+    HRESULT hr;
+
+    hr = ID3D11VideoContext_QueryInterface(VideoContext, &IID_ID3D11VideoContext1, (void **)&Context1);
+    ok(hr == S_OK, "QueryInterface(ID3D11VideoContext1) returned 0x%08lx\n", hr);
+    if (hr != S_OK)
+        return;
+    Space = 0xcc;
+    ID3D11VideoContext1_VideoProcessorGetOutputColorSpace1(Context1, Processor, &Space);
+    ok(Space == DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709, "default output color space1 %u\n", Space);
+    Space = 0xcc;
+    ID3D11VideoContext1_VideoProcessorGetStreamColorSpace1(Context1, Processor, 0, &Space);
+    ok(Space == DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709, "default stream color space1 %u\n", Space);
+    Usage = 0xcc;
+    ID3D11VideoContext1_VideoProcessorGetOutputShaderUsage(Context1, Processor, &Usage);
+    ok(Usage == TRUE, "default shader usage %d\n", Usage);
+    Enabled = FlipH = FlipV = 0xcc;
+    ID3D11VideoContext1_VideoProcessorGetStreamMirror(Context1, Processor, 0, &Enabled, &FlipH, &FlipV);
+    ok(!Enabled && !FlipH && !FlipV, "default mirror %d %d %d\n", Enabled, FlipH, FlipV);
+
+    ID3D11VideoContext1_VideoProcessorSetOutputColorSpace1(Context1, Processor, DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
+    Space = 0xcc;
+    ID3D11VideoContext1_VideoProcessorGetOutputColorSpace1(Context1, Processor, &Space);
+    ok(Space == DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709, "output color space1 %u\n", Space);
+    ID3D11VideoContext1_VideoProcessorSetStreamColorSpace1(Context1, Processor, 0, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P601);
+    Space = 0xcc;
+    ID3D11VideoContext1_VideoProcessorGetStreamColorSpace1(Context1, Processor, 0, &Space);
+    ok(Space == DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P601, "stream color space1 %u\n", Space);
+    ID3D11VideoContext1_VideoProcessorSetStreamMirror(Context1, Processor, 0, FALSE, FALSE, FALSE);
+    Enabled = FlipH = FlipV = 0xcc;
+    ID3D11VideoContext1_VideoProcessorGetStreamMirror(Context1, Processor, 0, &Enabled, &FlipH, &FlipV);
+    ok(!Enabled && !FlipH && !FlipV, "stream mirror %d %d %d\n", Enabled, FlipH, FlipV);
+    ID3D11VideoContext1_Release(Context1);
+
+    hr = ID3D11VideoProcessorEnumerator_QueryInterface(Enumerator, &IID_ID3D11VideoProcessorEnumerator1,
+                                                       (void **)&Enumerator1);
+    ok(hr == S_OK, "QueryInterface(ID3D11VideoProcessorEnumerator1) returned 0x%08lx\n", hr);
+    if (hr != S_OK)
+        return;
+    Supported = FALSE;
+    hr = ID3D11VideoProcessorEnumerator1_CheckVideoProcessorFormatConversion(Enumerator1, DXGI_FORMAT_NV12,
+            DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P601, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709,
+            &Supported);
+    ok(hr == S_OK, "CheckVideoProcessorFormatConversion returned 0x%08lx\n", hr);
+    ok(Supported, "NV12 BT.601 to BGRA sRGB is not supported\n");
+    ID3D11VideoProcessorEnumerator1_Release(Enumerator1);
+}
+
+static void TestContext2Hdr(ID3D11VideoProcessor *Processor)
+{
+    DXGI_HDR_METADATA_HDR10 Hdr, OutHdr;
+    DXGI_HDR_METADATA_TYPE Type;
+    ID3D11VideoContext2 *Context2 = NULL;
+    HRESULT hr;
+
+    hr = ID3D11VideoContext_QueryInterface(VideoContext, &IID_ID3D11VideoContext2, (void **)&Context2);
+    ok(hr == S_OK, "QueryInterface(ID3D11VideoContext2) returned 0x%08lx\n", hr);
+    if (hr != S_OK)
+        return;
+    Type = 0xcc;
+    ID3D11VideoContext2_VideoProcessorGetOutputHDRMetaData(Context2, Processor, &Type, 0, NULL);
+    ok(Type == DXGI_HDR_METADATA_TYPE_NONE, "default output HDR metadata type %u\n", Type);
+    Type = 0xcc;
+    ID3D11VideoContext2_VideoProcessorGetStreamHDRMetaData(Context2, Processor, 0, &Type, 0, NULL);
+    ok(Type == DXGI_HDR_METADATA_TYPE_NONE, "default stream HDR metadata type %u\n", Type);
+    ZeroMemory(&Hdr, sizeof(Hdr));
+    Hdr.RedPrimary[0] = 34000;
+    Hdr.RedPrimary[1] = 16000;
+    Hdr.WhitePoint[0] = 15635;
+    Hdr.WhitePoint[1] = 16450;
+    Hdr.MaxMasteringLuminance = 1000 * 10000;
+    Hdr.MinMasteringLuminance = 50;
+    Hdr.MaxContentLightLevel = 1000;
+    Hdr.MaxFrameAverageLightLevel = 400;
+    ID3D11VideoContext2_VideoProcessorSetStreamHDRMetaData(Context2, Processor, 0, DXGI_HDR_METADATA_TYPE_HDR10,
+                                                           sizeof(Hdr), &Hdr);
+    Type = 0xcc;
+    memset(&OutHdr, 0xcc, sizeof(OutHdr));
+    ID3D11VideoContext2_VideoProcessorGetStreamHDRMetaData(Context2, Processor, 0, &Type, sizeof(OutHdr), &OutHdr);
+    ok(Type == DXGI_HDR_METADATA_TYPE_HDR10, "stream HDR metadata type %u\n", Type);
+    ok(!memcmp(&OutHdr, &Hdr, sizeof(Hdr)), "stream HDR metadata differs\n");
+    ID3D11VideoContext2_VideoProcessorSetOutputHDRMetaData(Context2, Processor, DXGI_HDR_METADATA_TYPE_HDR10,
+                                                           sizeof(Hdr), &Hdr);
+    Type = 0xcc;
+    memset(&OutHdr, 0xcc, sizeof(OutHdr));
+    ID3D11VideoContext2_VideoProcessorGetOutputHDRMetaData(Context2, Processor, &Type, sizeof(OutHdr), &OutHdr);
+    ok(Type == DXGI_HDR_METADATA_TYPE_HDR10, "output HDR metadata type %u\n", Type);
+    ok(!memcmp(&OutHdr, &Hdr, sizeof(Hdr)), "output HDR metadata differs\n");
+    ID3D11VideoContext2_VideoProcessorSetOutputHDRMetaData(Context2, Processor, DXGI_HDR_METADATA_TYPE_NONE, 0, NULL);
+    ID3D11VideoContext2_VideoProcessorSetStreamHDRMetaData(Context2, Processor, 0, DXGI_HDR_METADATA_TYPE_NONE, 0, NULL);
+    ID3D11VideoContext2_Release(Context2);
+}
+
 static void TestState(ID3D11VideoProcessor *Processor)
 {
     D3D11_VIDEO_PROCESSOR_COLOR_SPACE Space, OutSpace;
@@ -454,6 +552,8 @@ static void TestProcessor(void)
         TestDefaults(Processor);
         TestState(Processor);
         TestBlt(Enumerator, Processor);
+        TestContext1State(Enumerator, Processor);
+        TestContext2Hdr(Processor);
         ID3D11VideoProcessor_Release(Processor);
     }
     ID3D11VideoProcessorEnumerator_Release(Enumerator);
