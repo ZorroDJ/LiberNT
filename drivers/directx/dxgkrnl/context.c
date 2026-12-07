@@ -776,6 +776,39 @@ DxgkpFindProcessRecordLocked(
     return NULL;
 }
 
+#if (REACTOS_WDDM_TARGET_LEVEL >= 2000)
+VOID
+DxgkMarkAdapterProcessTablesLost(
+    _In_ PDXGKRNL_ADAPTER Adapter)
+{
+    PLIST_ENTRY Entry;
+
+    PAGED_CODE();
+    ASSERT(Adapter != NULL);
+    ASSERT(Adapter->KmdExclusiveOwnerThread == PsGetCurrentThread());
+
+    ExAcquireFastMutex(&DxgkProcessListLock);
+    for (Entry = DxgkProcessListHead.Flink;
+         Entry != &DxgkProcessListHead;
+         Entry = Entry->Flink)
+    {
+        PDXGKRNL_PROCESS ProcessRecord =
+            CONTAINING_RECORD(Entry,
+                              DXGKRNL_PROCESS,
+                              GlobalProcessListEntry);
+
+        if (ProcessRecord->Adapter != Adapter ||
+            ProcessRecord->PagingProcess ||
+            ProcessRecord->Lifetime.State != DxgkProcessLifetimeReady)
+        {
+            continue;
+        }
+        DxgkGpuVaMarkProcessTablesLost(Adapter, ProcessRecord);
+    }
+    ExReleaseFastMutex(&DxgkProcessListLock);
+}
+#endif
+
 /*
  * Validate the opaque hDxgkProcess token passed to the miniport without ever
  * dereferencing an untrusted pointer.  The CreateProcess owner retains the
@@ -2902,8 +2935,28 @@ DxgkCreateCddContext(
     DxgkReleaseKmdCall(Adapter);
     if (!NT_SUCCESS(Status))
         return Status;
-    if (!Metadata.GpuMmuSupported && !Metadata.IoMmuSupported)
+    BOOLEAN HasAperture = FALSE;
+    ULONG SegIndex;
+
+    for (SegIndex = 0; Adapter->Segments != NULL && SegIndex < Adapter->SegmentCount; ++SegIndex)
+    {
+        const DXGKRNL_SEGMENT *Segment = &((const DXGKRNL_SEGMENT *)Adapter->Segments)[SegIndex];
+
+        if (Segment->Flags.Aperture || Segment->Flags.Agp)
+        {
+            HasAperture = TRUE;
+            break;
+        }
+    }
+    if (!DxgkContextCreateCoreCddUsesVirtualAddressing(
+            Metadata.GpuMmuSupported != FALSE,
+            Metadata.IoMmuSupported != FALSE,
+            Adapter->GpuMmuCapsValid,
+            Adapter->PageTableLevelsValid,
+            HasAperture))
+    {
         return DxgkCreateContext(CreateContext);
+    }
     /* GDI must use the node's addressing contract, just like user contexts.
      * The GPUVA context creator installs the process root page table. */
     RtlZeroMemory(&VirtualContext, sizeof(VirtualContext));

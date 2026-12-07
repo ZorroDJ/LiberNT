@@ -17,9 +17,12 @@ args = parser.parse_args()
 root = pathlib.Path(args.root)
 thermal = (root / 'ntos/po/thermzone.c').read_text()
 apply = re.search(r'(?ms)^static\nPOP_THERMAL_ACTION\nPopThermalApply\(.*?^\}', thermal).group()
+valid_trip = re.search(r'(?ms)^static\nBOOLEAN\nPopThermalTripPointValid\(.*?^\}', thermal).group()
 input_source = (root / 'subsystems/win/win32k/user/ntuser/input.c').read_text()
 acpi_source = (root / 'drivers/bus/acpi/thermal.c').read_text()
 trip_reader = re.search(r'(?ms)^static ACPI_STATUS AcpiThermalGetTripPoint\(.*?^\}', acpi_source).group()
+limits = re.search(r'(?m)^#define ACPI_THERMAL_MIN_VALID_TEMP\s+\d+', acpi_source).group() + '\n'
+limits += re.search(r'(?m)^#define POP_THERMAL_MIN_VALID_TRIP\s+\d+', thermal).group() + '\n'
 raw = input_source[input_source.index('RawInputThreadMain(VOID)'):]
 registration = raw[raw.rfind('\n', 0, raw.index('PoRequestShutdownEvent(&ShutdownEvent)')):raw.index('    for (;;)')]
 fixture = r'''
@@ -49,6 +52,7 @@ typedef struct { ULONG CurrentTemperature, CriticalTripPoint, S4TransitionTripPo
 typedef struct { INFO Info; BOOLEAN Removing, Hibernate, Passive; UCHAR ActivePoint; } ZONE, *PPOP_THERMAL_ZONE;
 typedef enum { PopThermalNoAction, PopThermalHibernateAction, PopThermalShutdownAction } POP_THERMAL_ACTION;
 #define _Inout_
+#define _In_
 #define TRUE 1
 #define FALSE 0
 #define MAX_ACTIVE_COOLING_LEVELS 10
@@ -89,7 +93,7 @@ static ZONE Zone(ULONG critical, ULONG hot, ULONG temperature) {
     return z;
 }
 int main(void) {
-    ULONG trip;
+    ULONG trip = UINT32_MAX;
     FirmwareTrip = 0;
     assert(AcpiThermalGetTripPoint(NULL, "_CRT", &trip) == AE_BAD_DATA && trip == UINT32_MAX);
     FirmwareTrip = UINT32_MAX;
@@ -97,6 +101,12 @@ int main(void) {
     FirmwareStatus = AE_NOT_FOUND;
     assert(AcpiThermalGetTripPoint(NULL, "_CRT", &trip) == AE_NOT_FOUND && trip == UINT32_MAX);
     FirmwareStatus = AE_OK;
+    const ULONG invalid[] = {1, 2731, 2732};
+    for (unsigned i = 0; i < sizeof(invalid)/sizeof(invalid[0]); ++i) {
+        FirmwareTrip = invalid[i];
+        trip = UINT32_MAX;
+        assert(AcpiThermalGetTripPoint(NULL, "_CRT", &trip) == AE_BAD_DATA && trip == UINT32_MAX);
+    }
     FirmwareTrip = 3700;
     assert(AcpiThermalGetTripPoint(NULL, "_CRT", &trip) == AE_OK && trip == 3700);
 #ifndef TEST_INPUT
@@ -104,6 +114,10 @@ int main(void) {
     assert(PopThermalApply(&z) == PopThermalNoAction);
     z = Zone(UINT32_MAX, 0, 3010);
     assert(PopThermalApply(&z) == PopThermalNoAction && !z.Hibernate);
+    for (unsigned i = 0; i < sizeof(invalid)/sizeof(invalid[0]); ++i) {
+        z = Zone(invalid[i], invalid[i], 3010);
+        assert(PopThermalApply(&z) == PopThermalNoAction && !z.Hibernate);
+    }
     z = Zone(UINT32_MAX, UINT32_MAX, 3010);
     assert(PopThermalApply(&z) == PopThermalNoAction);
     z = Zone(3700, 3600, 3700);
@@ -126,7 +140,7 @@ int main(void) {
 with tempfile.TemporaryDirectory() as directory:
     source = pathlib.Path(directory) / 'thermal.c'
     binary = pathlib.Path(directory) / 'thermal'
-    source.write_text(fixture + trip_reader + apply + harness)
+    source.write_text(limits + fixture + trip_reader + valid_trip + apply + harness)
     subprocess.run([args.cc, '-std=c11', '-Werror=implicit-function-declaration',
                     *(['-DTEST_INPUT'] if args.input_only else []),
                     '-fsanitize=address,undefined', str(source), '-o', str(binary)], check=True)

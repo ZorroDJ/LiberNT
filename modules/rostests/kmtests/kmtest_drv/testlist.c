@@ -55,6 +55,7 @@ KMT_TESTFUNC Test_DxgkSyncWait;
 KMT_TESTFUNC Test_DxgkTrackedWork;
 KMT_TESTFUNC Test_DxgkVidMmDestroy;
 KMT_TESTFUNC Test_DxgkVidMmWorkerDrain;
+KMT_TESTFUNC Test_DxgkHostAperture;
 KMT_TESTFUNC Test_DxgkrnlPublicExports;
 KMT_TESTFUNC Test_Dxgmms2ContextStream;
 KMT_TESTFUNC Test_Dxgmms2Scheduler;
@@ -510,6 +511,7 @@ KMT_TESTFUNC Test_RtlGetVersion;
 KMT_TESTFUNC Test_RtlIntSafe;
 KMT_TESTFUNC Test_RtlIsValidOemCharacter;
 KMT_TESTFUNC Test_MmDriverMemory;
+KMT_TESTFUNC Test_MmMapIoSpaceLowMemory;
 KMT_TESTFUNC Test_MmMemoryNotification;
 KMT_TESTFUNC Test_MmMapReserve;
 KMT_TESTFUNC Test_MmPhysical;
@@ -619,6 +621,7 @@ const KMT_TEST TestList[] =
     { "DxgkTrackedWork",                   Test_DxgkTrackedWork },
     { "DxgkVidMmDestroy",                  Test_DxgkVidMmDestroy },
     { "DxgkVidMmWorkerDrain",              Test_DxgkVidMmWorkerDrain },
+    { "DxgkHostAperture",                  Test_DxgkHostAperture },
     { "DxgkrnlPublicExports",              Test_DxgkrnlPublicExports },
     { "Dxgmms2ContextStream",              Test_Dxgmms2ContextStream },
     { "Dxgmms2Scheduler",                  Test_Dxgmms2Scheduler },
@@ -945,6 +948,7 @@ const KMT_TEST TestList[] =
     { "MmWddmRotateValid",                  Test_MmWddmRotateValid },
     { "MmMapReserve",                       Test_MmMapReserve },
     { "MmDriverMemory",                     Test_MmDriverMemory },
+    { "MmMapIoSpaceLowMemory",              Test_MmMapIoSpaceLowMemory },
     { "MmMemoryNotification",               Test_MmMemoryNotification },
     { "MmPhysical",                         Test_MmPhysical },
     { "MmPrefetchPages",                    Test_MmPrefetchPages },

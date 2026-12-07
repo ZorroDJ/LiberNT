@@ -17,6 +17,7 @@
 #define ACPI_THERMAL_REQUEST_TAG 'rThA'
 #define ACPI_THERMAL_WORK_TAG    'wThA'
 #define ACPI_THERMAL_DEVICE_TAG  'dThA'
+#define ACPI_THERMAL_MIN_VALID_TEMP 2732
 
 typedef struct _ACPI_THERMAL_COOLING_DEVICE
 {
@@ -156,6 +157,22 @@ static ACPI_STATUS AcpiThermalGetInteger(ACPI_HANDLE Handle, ACPI_STRING Name, P
     return AE_OK;
 }
 
+static ACPI_STATUS AcpiThermalGetTripPoint(ACPI_HANDLE Handle, ACPI_STRING Name, PULONG Value)
+{
+    ULONG Temp;
+    ACPI_STATUS Status;
+
+    Status = AcpiThermalGetInteger(Handle, Name, &Temp);
+    if (ACPI_FAILURE(Status))
+        return Status;
+
+    if (Temp <= ACPI_THERMAL_MIN_VALID_TEMP || Temp == MAXULONG)
+        return AE_BAD_DATA;
+
+    *Value = Temp;
+    return AE_OK;
+}
+
 static VOID AcpiThermalFillLegacy(PTHERMAL_INFORMATION Legacy, PACPI_THERMAL_INFORMATION_EX Extended)
 {
     RtlZeroMemory(Legacy, sizeof(*Legacy));
@@ -169,22 +186,6 @@ static VOID AcpiThermalFillLegacy(PTHERMAL_INFORMATION Legacy, PACPI_THERMAL_INF
     Legacy->CriticalTripPoint = Extended->CriticalTripPoint;
     Legacy->ActiveTripPointCount = Extended->ActiveTripPointCount;
     RtlCopyMemory(Legacy->ActiveTripPoint, Extended->ActiveTripPoint, sizeof(Legacy->ActiveTripPoint));
-}
-
-static ACPI_STATUS AcpiThermalGetTripPoint(ACPI_HANDLE Handle, ACPI_STRING Name, PULONG Value)
-{
-    ULONG Trip;
-    ACPI_STATUS Status;
-
-    *Value = MAXULONG;
-    Status = AcpiThermalGetInteger(Handle, Name, &Trip);
-    if (ACPI_FAILURE(Status))
-        return Status;
-    if (Trip == 0 || Trip == MAXULONG)
-        return AE_BAD_DATA;
-
-    *Value = Trip;
-    return AE_OK;
 }
 
 static NTSTATUS AcpiThermalBuildInformation(PPDO_DEVICE_DATA DeviceData, PACPI_THERMAL_INFORMATION_EX Information)

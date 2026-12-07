@@ -10,6 +10,7 @@ add_subdirectory(example)
 add_subdirectory(fltmgr)
 add_subdirectory(hidparse)
 add_subdirectory(kernel32)
+add_subdirectory(ks)
 add_subdirectory(kmtwow64)
 add_subdirectory(ndis)
 add_subdirectory(ntfs)
@@ -125,6 +126,7 @@ list(APPEND KMTEST_DRV_SOURCE
     directx/DxgkTrackedWork.c
     directx/DxgkVidMmDestroy.c
     directx/DxgkVidMmWorkerDrain.c
+    directx/DxgkHostAperture.c
     directx/DxgkrnlPublicExports.c
     directx/Dxgmms2ContextStream.c
     directx/Dxgmms2Scheduler.c
@@ -367,6 +369,7 @@ list(APPEND KMTEST_DRV_SOURCE
     ntos_mm/MmContiguousAfterBurst.c
     ntos_mm/MmContiguousCacheTypes.c
     ntos_mm/MmDriverMemory.c
+    ntos_mm/MmMapIoSpaceLowMemory.c
     ntos_mm/MmMemoryNotification.c
     ntos_mm/MmMdl.c
     ntos_mm/MmMdlDispatch.c
@@ -496,6 +499,7 @@ list(APPEND KMTEST_DRV_SOURCE
     ${REACTOS_SOURCE_DIR}/drivers/directx/dxgkrnl/sync_wait_core.c
     ${REACTOS_SOURCE_DIR}/drivers/directx/dxgkrnl/tracked_work_core.c
     ${REACTOS_SOURCE_DIR}/drivers/directx/dxgkrnl/vidmm_worker_drain_core.c
+    ${REACTOS_SOURCE_DIR}/drivers/directx/dxgkrnl/host_aperture_core.c
     ${REACTOS_SOURCE_DIR}/drivers/directx/dxgmms2/context_stream_core.c
     ${REACTOS_SOURCE_DIR}/drivers/directx/dxgkrnl/sharedpower_core.c
     ${REACTOS_SOURCE_DIR}/drivers/directx/dxgmms2/scheduler_core.c
@@ -774,6 +778,7 @@ list(APPEND KMTEST_SOURCE
     ntos_mm/NtUserPhysicalPages.c
     ntos_mm/NtProcessClone.c
     ndis/NdisSgDma_user.c
+    ks/KsPin_user.c
     ntos_po/BatteryClassNotify_user.c
     ntos_po/PoDisplayState_user.c
     ntos_po/PoHibernate_user.c
@@ -855,6 +860,7 @@ add_dependencies(kmtest_drivers
     mmmaplockedpagesspecifycache_drv
     ntcreatesection_drv
     batteryclassnotify_drv
+    kspin_drv
     poirp_drv
     tcpip_drv
     cccopyread_drv

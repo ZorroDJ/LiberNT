@@ -59,7 +59,7 @@ jobs:
         sudo grep -rlE 'packages\.microsoft\.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null | xargs -r sudo rm -f
         # Every Ubuntu mirror can answer 503 for a minute or more; the whole install is retried after a pause.
         for attempt in 1 2 3 4; do
-          if sudo apt-get update && sudo apt-get install -y cmake ninja-build flex bison ccache wget xz-utils tar python3-mako python3-yaml python3-packaging glslang-tools msitools libegl1-mesa-dev libgl-dev libgl1-mesa-dri; then
+          if sudo apt-get update && sudo apt-get install -y cmake ninja-build flex bison ccache wget xz-utils tar python3-mako python3-yaml python3-packaging glslang-tools msitools; then
             break
           fi
           if [ "$attempt" -eq 4 ]; then
@@ -75,9 +75,7 @@ jobs:
       run: |
         python3 submodules/host-tests/ke/thermal-shutdown-test.py --root . --cc gcc
         python3 submodules/host-tests/bootloader/grub-discovery-test.py --root . --cc gcc
-        python3 submodules/host-tests/win32k/dwm-caption-edge-test.py --root . --cc gcc
-        LIBGL_ALWAYS_SOFTWARE=1 python3 submodules/host-tests/win32k/dwm-caption-edge-test.py --root . --cc gcc --gpu-only
-        python3 submodules/host-tests/win32k/dwm-caption-edge-test.py --root . --hlsl-only
+        python3 submodules/host-tests/win32k/dwm-caption-shader-test.py --root .
 
     - name: Compute RosBE bootstrap SHA
       id: rosbe_spec

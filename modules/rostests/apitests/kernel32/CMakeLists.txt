@@ -33,6 +33,7 @@ list(APPEND SOURCE
     MessageWaitingIndicator.c
     TermsrvAppInstallMode.c
     ConsoleAlias.c
+    ConsoleAllocHandles.c
     ConsoleCharInput.c
     ApiSetCoreSynch.c
     ApplicationRecovery.c
@@ -48,6 +49,7 @@ list(APPEND SOURCE
     CheckElevationEnabled.c
     Arm64ThreadContext.c
     Arm64ThreadIdRegister.c
+    Arm64X86ProcessorFeatures.c
     ProcessorFeatures.c
     PrefetchVirtualMemory.c
     ProcessAddressSpaceIsolation.c
@@ -79,6 +81,7 @@ list(APPEND SOURCE
     FatFileSecurity.c
     BatchShellPath.c
     JobCloseAssign.c
+    ProcessIdToSessionId.c
     ProcessImageRename.c
     PipeRelisten.c
     PipeZeroLengthRead.c
@@ -106,6 +109,7 @@ list(APPEND SOURCE
     FindFileNames.c
     FileInfoByHandleEx.c
     FileObjectId.c
+    FiberFloatSwitch.c
     FindFiles.c
     FindPackagesByPackageFamily.c
     FLS.c
@@ -199,6 +203,7 @@ list(APPEND SOURCE
     ParentHandleList.c
     PixeloramaCompat.c
     ProcessAffinityUpdateMode.c
+    ProcessIdReuse.c
     ProcessPreferredUILanguages.c
     PseudoConsoleCtrlC.c
     PseudoConsoleNamedPipe.c
@@ -252,6 +257,7 @@ list(APPEND SOURCE
     TlsFree.c
     ToolhelpSnapshot.c
     ProgramFilesShortName.c
+    ThreadAbsolutePriority.c
     ExitedClientId.c
     ExitedProcessImage.c
     ThreadKernelStack.c
