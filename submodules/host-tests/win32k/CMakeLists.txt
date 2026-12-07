@@ -10,6 +10,9 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME dwm.caption_shaders COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/dwm-caption-shader-test.py
             --root ${REACTOS_HOST_SOURCE_ROOT} --compiler ${DWM_GLSLANG})
     endif()
+    add_test(NAME win32k.caption_client_fill COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/caption-client-fill-test.py
+        --root ${REACTOS_HOST_SOURCE_ROOT})
+    set_tests_properties(win32k.caption_client_fill PROPERTIES TIMEOUT 60)
     add_test(NAME win32k.send_timeout COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/send-timeout-test.py
         --root ${REACTOS_HOST_SOURCE_ROOT} --cc ${CMAKE_C_COMPILER})
 endif()

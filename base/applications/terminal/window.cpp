@@ -312,12 +312,11 @@ TerminalWindow::InvalidateTabs()
 void
 TerminalWindow::OnPaint(ShellFrame::Canvas &canvas, const RECT &client)
 {
-    const ShellFrame::Palette &c = m_Theme.Colors();
     RECT strip = client;
     COLORREF content = SchemeBackground();
 
     strip.bottom = StripHeight();
-    canvas.Fill(strip, ClientCaption() ? RGB(0, 0, 0) : c.TabStrip);
+    canvas.Fill(strip, Glass(ShellFrame::GlassTone::Clear));
     if (strip.bottom < client.bottom)
     {
         RECT below = client;
