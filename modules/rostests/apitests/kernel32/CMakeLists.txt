@@ -201,6 +201,7 @@ list(APPEND SOURCE
     ProcessAffinityUpdateMode.c
     ProcessPreferredUILanguages.c
     PseudoConsoleCtrlC.c
+    PseudoConsoleNamedPipe.c
     PseudoConsoleVtInput.c
     PseudoConsoleVtOutput.c
     PssSnapshot.c
@@ -250,6 +251,7 @@ list(APPEND SOURCE
     ThreadpoolPriority.c
     TlsFree.c
     ToolhelpSnapshot.c
+    ProgramFilesShortName.c
     ExitedClientId.c
     ExitedProcessImage.c
     ThreadKernelStack.c
