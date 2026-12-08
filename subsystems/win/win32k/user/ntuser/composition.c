@@ -949,10 +949,10 @@ IntCompositionDwmPresented(_In_ DWORD_PTR Param)
         return STATUS_ACCESS_DENIED;
     if (Param == DWM_PRESENTED_OCCLUDED)
     {
-        /* An occluded compositor pulls no frames but is alive: keep the watchdog from tearing composition down */
+        /* An occluded output presents nothing: the frames dwm fetched are as presented as they will be, and it is alive */
         g_DwmLastFrameTime = (LONGLONG)KeQueryInterruptTime();
         g_DwmOutputOccluded = TRUE;
-        IntCompositionWakeFlushWaiters();
+        IntCompositionFramePresented();
         return STATUS_SUCCESS;
     }
     if (Param != DWM_PRESENTED_FRAME)
@@ -994,9 +994,9 @@ IntCompositionPrepareScreenRead(_In_opt_ HDC hDC)
     Screen = pdc->dctype == DCTYPE_DIRECT && pdc->ppdev != NULL &&
              pdc->dclevel.pSurface != NULL && pdc->dclevel.pSurface == pdc->ppdev->pSurface;
     DC_UnlockDc(pdc);
-    /* An occluded output presents nothing, so dwm's copy is current as long as it fetched no newer frame
-     * and no damage waits for one. */
-    if (!Screen || g_DwmOutputOccluded ||
+    /* dwm's copy is current as long as it fetched no newer frame and no damage waits for one; an occluded
+     * output composes for the read. */
+    if (!Screen ||
         (s_MirroredFrame == g_DwmFrameIssued && InterlockedCompareExchange(&g_CompositionDamaged, FALSE, FALSE) == FALSE))
         return;
 

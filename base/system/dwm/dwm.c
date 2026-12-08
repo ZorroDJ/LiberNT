@@ -760,6 +760,31 @@ DwmCreateSurfaces(HDC hdcScreen, LONG W, LONG H)
 
 static BOOL g_composeDetached;
 
+#define DWM_OCCLUDED_FRAME_MS 16
+
+/* Whether a client published a Direct3D frame since the last call; such a client waits for its buffer. */
+static BOOL
+DwmHasNewDxFrame(const DWM_WIN *Windows, ULONG Count)
+{
+    static ULONGLONG LastUpdate[DWM_MAX_WINDOWS];
+    BOOL NewFrame = FALSE;
+    ULONG Index;
+
+    for (Index = 0; Index < Count; ++Index)
+    {
+        ULONG Slot = Windows[Index].SurfaceId % DWM_MAX_WINDOWS;
+
+        if (Windows[Index].DxGlobalShare == 0 || Windows[Index].DxUpdateId == 0 ||
+            Windows[Index].DxUpdateId == LastUpdate[Slot])
+        {
+            continue;
+        }
+        LastUpdate[Slot] = Windows[Index].DxUpdateId;
+        NewFrame = TRUE;
+    }
+    return NewFrame;
+}
+
 static void
 DwmComposeLoop(HANDLE hStopEvent)
 {
@@ -784,6 +809,7 @@ DwmComposeLoop(HANDLE hStopEvent)
     BOOL screenMirrorPrimed = FALSE;
     BOOL gpuDeferred = FALSE;
     BOOL occludedService = FALSE;
+    DWORD occludedComposeLast = 0;
     DWORD gpuLastOutputCheck = 0;
     DWORD gpuRetryLast = GetTickCount();
     ULONG gpuRetryFailures = 0;
@@ -1115,10 +1141,25 @@ DwmComposeLoop(HANDLE hStopEvent)
         screenRead = hdr->ScreenReadRequest;
         if (occludedService)
         {
-            /* The fetched damage is redrawn in full once the output returns; an occluded output composes only for a screen read. */
+            BOOL newDxFrame = DwmHasNewDxFrame(wins, hdr->Count);
+            DWORD sinceCompose = GetTickCount() - occludedComposeLast;
+
+            /* An occluded output composes readers and commits at once and other updates once per refresh period; the fetch has already consumed a Direct3D frame. */
             forceFull = TRUE;
-            if (screenRead == 0)
-                continue;
+            if (screenRead == 0 && (screenMirrorNeeded == 0 || screenMirrorPrimed) &&
+                !dcompChanged && !hdr->DCompPending)
+            {
+                if (newDxFrame)
+                {
+                    for (i = 0; i < hdr->Count; ++i)
+                        DwmDxAcknowledgeSurface(&wins[i]);
+                    NtUserCallOneParam(DWM_PRESENTED_OCCLUDED, DWM_ROUTINE_PRESENTED);
+                    continue;
+                }
+                if (sinceCompose < DWM_OCCLUDED_FRAME_MS)
+                    Sleep(DWM_OCCLUDED_FRAME_MS - sinceCompose);
+            }
+            occludedComposeLast = GetTickCount();
         }
         if (hdr->Dirty == 0 && !hdr->DCompPending && !dcompChanged && !dcompAnimating &&
             !forceFull && !pointerChanged && screenRead == 0)
@@ -1469,7 +1510,7 @@ DwmComposeLoop(HANDLE hStopEvent)
                     forceFull = screenMirrorNeeded != 0 && !screenMirrorPrimed;
                     continue;
                 }
-                DptEnd(&g_DwmPresentTrace, FrameTrace, FALSE, 0);
+                DptEnd(&g_DwmPresentTrace, FrameTrace, gpuResult == DWM_GPU_DEFERRED, 0);
                 if (gpuResult == DWM_GPU_RETRY)
                 {
                     DwmVisualTreeAcknowledge(dcompBatchSeq);
@@ -1478,11 +1519,12 @@ DwmComposeLoop(HANDLE hStopEvent)
                 }
                 if (gpuResult == DWM_GPU_DEFERRED)
                 {
+                    if (!gpuDeferred)
+                        DwmLog("DWM: GPU output occluded; retaining composition until it is available\n");
                     gpuDeferred = TRUE;
                     gpuLastOutputCheck = GetTickCount();
                     forceFull = TRUE;
                     NtUserCallOneParam(DWM_PRESENTED_OCCLUDED, DWM_ROUTINE_PRESENTED);
-                    DwmLog("DWM: GPU output occluded; retaining composition until it is available\n");
                     continue;
                 }
                 DwmGpuComposeShutdown();
