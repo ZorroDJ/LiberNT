@@ -1101,7 +1101,11 @@ static void WCMD_show_prompt(void)
 	  *q++ = '(';
 	  break;
 	case 'D':
+#ifdef __REACTOS__
+	  WCMD_format_date(q, MAX_PATH - (q - out_string));
+#else
 	  GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, NULL, NULL, q, MAX_PATH - (q - out_string));
+#endif
 	  while (*q) q++;
 	  break;
 	case 'E':
@@ -1141,7 +1145,11 @@ static void WCMD_show_prompt(void)
 	  *q++ = ' ';
 	  break;
 	case 'T':
+#ifdef __REACTOS__
+	  WCMD_format_time(q, MAX_PATH - (q - out_string));
+#else
 	  GetTimeFormatW(LOCALE_USER_DEFAULT, 0, NULL, NULL, q, MAX_PATH);
+#endif
 	  while (*q) q++;
 	  break;
         case 'V':
@@ -1304,11 +1312,19 @@ static WCHAR *WCMD_expand_envvar(WCHAR *start)
         if (CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, thisVar, -1, L"ERRORLEVEL", -1) == CSTR_EQUAL)
             len = wsprintfW(thisVarContents, L"%d", errorlevel);
         else if (CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, thisVar, -1, L"DATE", -1) == CSTR_EQUAL)
+#ifdef __REACTOS__
+            len = WCMD_format_date(thisVarContents, ARRAY_SIZE(thisVarContents)) ? lstrlenW(thisVarContents) : 0;
+#else
             len = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, NULL,
                                  NULL, thisVarContents, ARRAY_SIZE(thisVarContents));
+#endif
         else if (CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, thisVar, -1, L"TIME", -1) == CSTR_EQUAL)
+#ifdef __REACTOS__
+            len = WCMD_format_time(thisVarContents, ARRAY_SIZE(thisVarContents)) ? lstrlenW(thisVarContents) : 0;
+#else
             len = GetTimeFormatW(LOCALE_USER_DEFAULT, TIME_NOSECONDS, NULL,
                                  NULL, thisVarContents, ARRAY_SIZE(thisVarContents));
+#endif
         else if (CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, thisVar, -1, L"CD", -1) == CSTR_EQUAL)
             len = GetCurrentDirectoryW(ARRAY_SIZE(thisVarContents), thisVarContents);
         else if (CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE | SORT_STRINGSORT, thisVar, -1, L"RANDOM", -1) == CSTR_EQUAL)
@@ -2615,7 +2631,11 @@ RETURN_CODE WCMD_run_builtin_command(int cmd_index, WCHAR *cmd)
         return_code = WCMD_copy(parms_start);
         break;
     case WCMD_DATE:
+#ifdef __REACTOS__
+        return_code = WCMD_setshow_date(parms_start);
+#else
         return_code = WCMD_setshow_date();
+#endif
 	break;
     case WCMD_DEL:
     case WCMD_ERASE:
