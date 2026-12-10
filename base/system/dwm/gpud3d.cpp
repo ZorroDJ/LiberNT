@@ -14,6 +14,7 @@
 #include <dxgi1_2.h>
 #include <d3dkmthk.h>
 #include <d3dcompiler.h>
+#include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -27,6 +28,7 @@
 
 #include "gpud3d.h"
 #include "gpud3d_internal.h"
+#include "gpuprepare.h"
 #include "compinfo.h"
 #include "gpud3dshader.h"
 #include "animation.h"
@@ -170,7 +172,7 @@ struct LayerFrame
  * redraw everything between it. */
 struct RepairSet
 {
-    RECT Parts[16];
+    RECT Parts[8];
     ULONG Count;
 };
 
@@ -189,11 +191,13 @@ struct Compositor
 {
     HMODULE Runtime, Dxgi, Compiler, TraceProvider;
     HWND Window;
+    IDXGIAdapter1 *PreparedAdapter;
+    DWM_GPU_PREPARE Prepare;
     /* The primary monitor's part of the canvas, which Window, SwapChain and BackBuffer show. */
     RECT OutputRect;
     ExtraOutput Extras[DWM_MAX_GPU_OUTPUTS - 1];
     ULONG ExtraCount;
-    BOOL Registered, Active, FrameValid, WorkPending, Software, DirectBackBuffer;
+    BOOL Registered, Active, FrameValid, WorkPending, Software;
     LONG Width, Height;
     char Renderer[160];
     LUID AdapterLuid;
@@ -271,7 +275,7 @@ BOOL Result(HRESULT Status, const char *Operation)
     char Message[192];
     _snprintf(Message, sizeof(Message), "DWM: Direct3D %s failed 0x%08lx\n", Operation, (ULONG)Status);
     Message[sizeof(Message) - 1] = 0;
-    OutputDebugStringA(Message);
+    DwmGpuLog(Message);
     return FALSE;
 }
 
@@ -773,7 +777,7 @@ void ExpandRepair(RepairSet &Set)
             RECT Part = Set.Parts[Index];
             DwmGpuDamageExpandBlur(&Part, State.Width, State.Height, State.Scene.Windows, State.Scene.Count,
                 State.Scene.Space.OriginX, State.Scene.Space.OriginY, State.Scene.Space.BlurRadius,
-                State.Scene.Space.SuppressBlurPolicy, State.CachedCapture);
+                State.CachedCapture);
             if (!EqualRect(&Part, &Set.Parts[Index]))
             {
                 Set.Parts[Index] = Set.Parts[--Set.Count];
@@ -789,7 +793,7 @@ void ExpandRepair(RepairSet &Set)
         DwmGpuDamageUnion(&Bounds, &Set.Parts[Index]);
     DwmGpuDamageExpandBlur(&Bounds, State.Width, State.Height, State.Scene.Windows, State.Scene.Count,
         State.Scene.Space.OriginX, State.Scene.Space.OriginY, State.Scene.Space.BlurRadius,
-        State.Scene.Space.SuppressBlurPolicy, State.CachedCapture);
+        State.CachedCapture);
     Set.Parts[0] = Bounds;
     Set.Count = 1;
 }
@@ -815,7 +819,7 @@ BOOL CreateShaders()
             "DwmCompositor", NULL, NULL, Entries[Index], IsVs ? "vs_4_0" : "ps_4_0",
             D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &Bytecode, &Errors);
         if (FAILED(Status) && Errors != NULL)
-            OutputDebugStringA((const char *)Errors->GetBufferPointer());
+            DwmGpuLog((const char *)Errors->GetBufferPointer());
         Release(Errors);
         if (SUCCEEDED(Status))
         {
@@ -835,7 +839,7 @@ BOOL CreateShaders()
         HRESULT Status = Compile(DwmD3dShaderSource, sizeof(DwmD3dShaderSource) - 1, "DwmCompositor", NULL, NULL,
                                  "LayerVS", "vs_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &Bytecode, &Errors);
         if (FAILED(Status) && Errors != NULL)
-            OutputDebugStringA((const char *)Errors->GetBufferPointer());
+            DwmGpuLog((const char *)Errors->GetBufferPointer());
         Release(Errors);
         if (SUCCEEDED(Status))
             Status = State.Device->CreateVertexShader(Bytecode->GetBufferPointer(), Bytecode->GetBufferSize(), NULL,
@@ -1166,22 +1170,8 @@ BOOL BindOutput()
     Release(State.BackBuffer);
     Release(State.Mirror);
     State.Canvas.Reset();
-    State.DirectBackBuffer = FALSE;
     if (!Result(State.SwapChain->GetBuffer(0, IID_ID3D11Texture2D, (void **)&State.BackBuffer), "GetBuffer"))
         return FALSE;
-    if (State.Software && !DwmBackdropForceSoftwareBlur() && State.ExtraCount == 0 &&
-        State.OutputRect.left == 0 && State.OutputRect.top == 0 &&
-        State.OutputRect.right == State.Width && State.OutputRect.bottom == State.Height &&
-        SUCCEEDED(State.Device->CreateRenderTargetView(State.BackBuffer, NULL, &State.Canvas.Target)))
-    {
-        State.BackBuffer->AddRef();
-        State.Canvas.Resource = State.BackBuffer;
-        State.Canvas.Width = State.Width;
-        State.Canvas.Height = State.Height;
-        State.Canvas.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-        State.DirectBackBuffer = TRUE;
-        return TRUE;
-    }
     return CreateTexture(State.Canvas, State.Width, State.Height, TRUE);
 }
 
@@ -1321,7 +1311,7 @@ static void CreateExtraOutputs(IDXGIAdapter1 *Adapter, const MonitorLayout &Layo
             char Message[160];
             _snprintf(Message, sizeof(Message), "DWM: %ls is scanned out by another adapter\n", Layout.Device[Monitor]);
             Message[sizeof(Message) - 1] = 0;
-            OutputDebugStringA(Message);
+            DwmGpuLog(Message);
             continue;
         }
         ULONG Index = State.ExtraCount;
@@ -1361,7 +1351,7 @@ static void CreateExtraOutputs(IDXGIAdapter1 *Adapter, const MonitorLayout &Layo
             _snprintf(Message, sizeof(Message), "DWM: no output for %ls: %s failed, status 0x%08lx\n",
                       Layout.Device[Monitor], Failed, (ULONG)Claim);
             Message[sizeof(Message) - 1] = 0;
-            OutputDebugStringA(Message);
+            DwmGpuLog(Message);
             DestroyExtraOutput(Index);
             continue;
         }
@@ -1370,7 +1360,7 @@ static void CreateExtraOutputs(IDXGIAdapter1 *Adapter, const MonitorLayout &Layo
         _snprintf(Message, sizeof(Message), "DWM: output %lu composes %ls, %ldx%ld at %ld,%ld\n", Index + 1,
                   Layout.Device[Monitor], Width, Height, Screen.left, Screen.top);
         Message[sizeof(Message) - 1] = 0;
-        OutputDebugStringA(Message);
+        DwmGpuLog(Message);
     }
 }
 
@@ -2089,6 +2079,88 @@ static void PublishCompositionInfo(void)
                               State.AdapterLuid);
 }
 
+static BOOL FinishPrepare(void);
+static BOOL PrepareDevice(void *Context);
+
+BOOL
+DwmD3dPrepare(void)
+{
+    if (DwmGpuPrepareStarted(&State.Prepare))
+        return TRUE;
+    if (State.Device != NULL)
+        return TRUE;
+    LUID PrimaryAdapter;
+    if (!QueryPrimaryOutputAdapter(&PrimaryAdapter))
+        return FALSE;
+    MonitorLayout Layout;
+    ReadMonitorLayout(Layout);
+    const RECT &Primary = Layout.Screen[0];
+    if (State.Window == NULL)
+    {
+        WNDCLASSEXW Class = {};
+        Class.cbSize = sizeof(Class);
+        Class.lpfnWndProc = DefWindowProcW;
+        Class.hInstance = GetModuleHandleW(NULL);
+        Class.lpszClassName = L"DwmD3dCompositor";
+        if (!RegisterClassExW(&Class) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            return FALSE;
+        State.Window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT,
+            Class.lpszClassName, L"", WS_POPUP, Primary.left, Primary.top, Primary.right - Primary.left,
+            Primary.bottom - Primary.top, NULL, NULL, Class.hInstance, NULL);
+        if (State.Window == NULL)
+            return FALSE;
+    }
+    {
+        WCHAR LpThreads[16];
+        if (!GetEnvironmentVariableW(L"LP_NUM_THREADS", LpThreads, ARRAYSIZE(LpThreads)))
+            SetEnvironmentVariableW(L"LP_NUM_THREADS", L"0");
+    }
+    DwmGpuLog("DWM: preparing the Direct3D device\n");
+    DwmGpuPrepareStart(&State.Prepare, PrepareDevice, NULL);
+    if (DwmGpuPrepareRunning(&State.Prepare))
+        return TRUE;
+    return FinishPrepare();
+}
+
+BOOL
+DwmD3dPreparing(void)
+{
+    return DwmGpuPrepareRunning(&State.Prepare);
+}
+
+static BOOL
+FinishPrepare(void)
+{
+    if (DwmGpuPrepareFinish(&State.Prepare))
+    {
+        assert(State.Device != NULL && State.PreparedAdapter != NULL);
+        DwmGpuLog("DWM: Direct3D device prepared\n");
+        return TRUE;
+    }
+    DwmD3dShutdown();
+    return FALSE;
+}
+
+static BOOL
+PrepareDevice(void *Context)
+{
+    UNREFERENCED_PARAMETER(Context);
+    assert(State.Device == NULL && State.PreparedAdapter == NULL);
+    if (!State.Runtime) State.Runtime = LoadLibraryW(L"d3d11.dll");
+    if (!State.Dxgi) State.Dxgi = LoadLibraryW(L"dxgi.dll");
+    if (!State.Compiler) State.Compiler = LoadLibraryW(L"d3dcompiler_47.dll");
+    static const BYTE ZeroPixel[4] = {};
+    IDXGIAdapter1 *Adapter = NULL;
+    if (State.Runtime && State.Dxgi && State.Compiler && CreateDevice(&Adapter) && CreateShaders() &&
+        CreateTexture(State.EmptyTexture, 1, 1, FALSE, ZeroPixel, sizeof(ZeroPixel)))
+    {
+        State.PreparedAdapter = Adapter;
+        return TRUE;
+    }
+    Release(Adapter);
+    return FALSE;
+}
+
 BOOL
 DwmD3dInitialize(LONG Width, LONG Height)
 {
@@ -2096,9 +2168,20 @@ DwmD3dInitialize(LONG Width, LONG Height)
         return TRUE;
     if (Width <= 0 || Height <= 0)
         return FALSE;
-    LUID PrimaryAdapter;
-    if (!QueryPrimaryOutputAdapter(&PrimaryAdapter))
+    if (!DwmD3dPrepare() || DwmD3dPreparing())
         return FALSE;
+    if (DwmGpuPrepareStarted(&State.Prepare) && !FinishPrepare())
+        return FALSE;
+    assert(State.Device != NULL && State.PreparedAdapter != NULL && State.Window != NULL);
+    LUID PrimaryAdapter;
+    BOOL PrimaryKnown = QueryPrimaryOutputAdapter(&PrimaryAdapter);
+    if (!DwmGpuPreparedForPrimary(PrimaryKnown, PrimaryAdapter, State.OutputAdapterLuid))
+    {
+        DwmGpuLog("DWM: the primary output moved while the Direct3D device was prepared\n");
+        DwmD3dShutdown();
+        DwmD3dPrepare();
+        return FALSE;
+    }
     State.Width = Width;
     State.Height = Height;
     MonitorLayout Layout;
@@ -2106,18 +2189,6 @@ DwmD3dInitialize(LONG Width, LONG Height)
     const RECT &Primary = Layout.Screen[0];
     const LONG OutputWidth = Primary.right - Primary.left, OutputHeight = Primary.bottom - Primary.top;
     State.OutputRect = Layout.Canvas[0];
-    WNDCLASSEXW Class = {};
-    Class.cbSize = sizeof(Class);
-    Class.lpfnWndProc = DefWindowProcW;
-    Class.hInstance = GetModuleHandleW(NULL);
-    Class.lpszClassName = L"DwmD3dCompositor";
-    if (!RegisterClassExW(&Class) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
-        return FALSE;
-    State.Window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT,
-        Class.lpszClassName, L"", WS_POPUP, Primary.left, Primary.top, OutputWidth, OutputHeight, NULL, NULL,
-        Class.hInstance, NULL);
-    if (State.Window == NULL)
-        return FALSE;
     DWM_GPU_OUTPUT Output = {};
     Output.StructSize = sizeof(Output);
     Output.Window = (ULONGLONG)(ULONG_PTR)State.Window;
@@ -2136,19 +2207,9 @@ DwmD3dInitialize(LONG Width, LONG Height)
         DwmD3dShutdown();
         return FALSE;
     }
-    {
-        WCHAR LpThreads[16];
-        if (!GetEnvironmentVariableW(L"LP_NUM_THREADS", LpThreads, ARRAYSIZE(LpThreads)))
-            SetEnvironmentVariableW(L"LP_NUM_THREADS", L"0");
-    }
-    if (!State.Runtime) State.Runtime = LoadLibraryW(L"d3d11.dll");
-    if (!State.Dxgi) State.Dxgi = LoadLibraryW(L"dxgi.dll");
-    if (!State.Compiler) State.Compiler = LoadLibraryW(L"d3dcompiler_47.dll");
-    static const BYTE ZeroPixel[4] = {};
-    IDXGIAdapter1 *Adapter = NULL;
-    BOOL Success = State.Runtime && State.Dxgi && State.Compiler && CreateDevice(&Adapter) &&
-        CreateSwapChain(Adapter) && CreateShaders() &&
-        CreateTexture(State.EmptyTexture, 1, 1, FALSE, ZeroPixel, sizeof(ZeroPixel));
+    IDXGIAdapter1 *Adapter = State.PreparedAdapter;
+    State.PreparedAdapter = NULL;
+    BOOL Success = CreateSwapChain(Adapter);
     if (Success)
     {
         SetNativeTraceProvider(Adapter);
@@ -2172,7 +2233,7 @@ DwmD3dInitialize(LONG Width, LONG Height)
     char Message[224];
     _snprintf(Message, sizeof(Message), "DWM: Direct3D compositor initialized on %s, %ldx%ld\n", State.Renderer, Width, Height);
     Message[sizeof(Message) - 1] = 0;
-    OutputDebugStringA(Message);
+    DwmGpuLog(Message);
     return TRUE;
 }
 
@@ -2304,6 +2365,7 @@ static void RestorePersistentDevice(const PersistentDeviceState &In)
 void
 DwmD3dShutdown(void)
 {
+    (void)DwmGpuPrepareFinish(&State.Prepare);
     if (State.Active)
         DwmRemoveCompositionInfo(HKEY_CURRENT_USER);
     if (State.TraceProvider)
@@ -2348,6 +2410,7 @@ DwmD3dShutdown(void)
     Release(State.SwapChain);
     Release(State.Context);
     Release(State.Device);
+    Release(State.PreparedAdapter);
     if (State.Window != NULL)
     {
         RemovePropW(State.Window, DWM_PROP_GPU_OUTPUT);
@@ -2431,12 +2494,7 @@ DwmD3dScene(const DWM_WIN *Windows, ULONG Count, const RECTL *BlurRects,
         State.Scene.Valid = FALSE;
         return;
     }
-    RECT ZeroMargins = {};
-    BOOL SuppressBlur = State.Software && !DwmBackdropForceSoftwareBlur();
-    DWM_GPU_SCENE_SPACE Space = {OriginX, OriginY, State.Width, State.Height,
-                                 SuppressBlur ? 0 : BlurRadius,
-                                 State.Software ? ZeroMargins : *ShadowMargins,
-                                 SuppressBlur};
+    DWM_GPU_SCENE_SPACE Space = {OriginX, OriginY, State.Width, State.Height, BlurRadius, *ShadowMargins};
     DwmGpuCacheScene(&State.Scene, Windows, Count, BlurRects, BlurRectCount, &Space, RefreshBackdrop, State.LowerUnchanged);
     State.SceneCurrent = TRUE;
     PruneClientSources(Windows, Count);
@@ -2662,8 +2720,7 @@ PinCachedCaptures(void)
         ULONG Radius = 0;
         if (Window->BackdropType != DWM_BACKDROP_TRANSIENT ||
             (Window->BlurFlags & DWM_BLUR_ENABLE) ||
-            !DwmBackdropNeedsLowerSceneCapture(Window, State.Software,
-                                               State.Scene.Space.BlurRadius, &Radius) ||
+            !DwmBackdropPlanNeedsLowerSceneCapture(Window, State.Scene.Space.BlurRadius, &Radius) ||
             (Window->BackdropRegion == DWM_BACKDROP_REGION_WINDOW &&
              Window->DxGlobalShare != 0 && Window->DxUpdateId != 0) ||
             !State.LowerUnchanged[Index] || Window->AnimFlags != 0 ||
@@ -2689,7 +2746,8 @@ PinCachedCaptures(void)
     }
 }
 
-/* Pick the largest opaque client inside this frame's damage. Layers drawn
+/* Pick the opaque client inside this frame's damage that hides the most
+ * lower-layer drawing; the bottom window hides none. Layers drawn
  * beneath it within its rectangle would be overwritten, so they are skipped.
  * Those pixels stay stale on the canvas, so no capture drawn before the
  * client may read them: a lower window's capture must miss the rectangle,
@@ -2735,7 +2793,7 @@ SelectOccluder(void)
                 DwmGpuDamageIntersects(&Capture, &Visible))
                 Clear = FALSE;
         }
-        LONGLONG Area = (LONGLONG)(Visible.right - Visible.left) * (Visible.bottom - Visible.top);
+        LONGLONG Area = DwmGpuOccluderHiddenArea(State.Scene.Windows, Index, &State.Scene.Space, &Visible);
         if (Clear && Area > Best)
         {
             Best = Area;
@@ -2753,12 +2811,6 @@ DwmD3dBegin(ULONG BackdropColor, const BYTE *BackdropPixels, BOOL RefreshBackdro
 {
     if (!State.Active || !FinishGpuReads())
         return FALSE;
-    if (State.Software && DwmBackdropForceSoftwareBlur() && State.DirectBackBuffer)
-    {
-        if (!BindOutput())
-            return FALSE;
-        State.FrameValid = FALSE;
-    }
     /* Each draw retains its constants until the frame's GPU reads retire. */
     State.NextConstants = State.ConstantsHead;
     ++State.Frame;
@@ -2788,8 +2840,7 @@ DwmD3dBegin(ULONG BackdropColor, const BYTE *BackdropPixels, BOOL RefreshBackdro
     }
     SelectOverlays();
     RECT Full = {0, 0, State.Width, State.Height}, Part;
-    BOOL Incremental = State.FrameValid && !RefreshBackdrop && Damage != NULL &&
-                       (!State.DirectBackBuffer || State.PresentedBuffers >= 2);
+    BOOL Incremental = State.FrameValid && !RefreshBackdrop && Damage != NULL;
     State.Repair.Count = 0;
     if (Incremental)
     {
@@ -2829,11 +2880,6 @@ DwmD3dBegin(ULONG BackdropColor, const BYTE *BackdropPixels, BOOL RefreshBackdro
     PinCachedCaptures();
     ExpandRepair(State.Repair);
     State.Clip = State.Repair;
-    if (State.DirectBackBuffer && Incremental)
-    {
-        for (ULONG Index = 0; Index < State.PreviousRepair.Count; ++Index)
-            AddRepair(State.Clip, State.PreviousRepair.Parts[Index]);
-    }
     SetRectEmpty(&State.Draw);
     for (ULONG Index = 0; Index < State.Clip.Count; ++Index)
         DwmGpuDamageUnion(&State.Draw, &State.Clip.Parts[Index]);
@@ -3312,7 +3358,7 @@ DwmD3dVisualDrawBackdrop(const FLOAT WorldMatrix[16],
     BlurTarget *Blur = NULL;
     RECT Capture = {};
     ULONG Radius = BlurRadius > 0.0f ? min((ULONG)ceilf(BlurRadius), 64u) : 0u;
-    if ((!State.Software || DwmBackdropForceSoftwareBlur()) && State.LayerDepth == 0 && Radius > 0)
+    if (State.LayerDepth == 0 && Radius > 0)
     {
         if (DwmGpuDamageBounds(&Capture, State.Width, State.Height,
                                (LONGLONG)ScissorClip->left - Radius,
@@ -3392,7 +3438,7 @@ DwmD3dVisualEndLayer(const RECT *Bounds,
     FLOAT SourceScaleX = (FLOAT)Width / Layer.Scratch.Width;
     FLOAT SourceScaleY = (FLOAT)Height / Layer.Scratch.Height;
 
-    ULONG Radius = (!State.Software && BlurRadius > 0.0f) ? min((ULONG)ceilf(BlurRadius), 64u) : 0u;
+    ULONG Radius = BlurRadius > 0.0f ? min((ULONG)ceilf(BlurRadius), 64u) : 0u;
     if (Radius > 0)
     {
         BlurTarget *ScratchBlur = &State.Blurs[ARRAYSIZE(State.Blurs) - 1];
@@ -3500,12 +3546,6 @@ DwmGpuInternalIsActive(void)
     return State.Active;
 }
 
-BOOL
-DwmGpuInternalIsSoftware(void)
-{
-    return State.Software;
-}
-
 LONG
 DwmGpuInternalCanvasWidth(void)
 {
@@ -3610,8 +3650,6 @@ DwmD3dBlurRect(const RECT *Rect, ULONG Radius)
 {
     if (!State.Active || Rect == NULL || Radius > 64)
         return FALSE;
-    if (State.Software && !DwmBackdropForceSoftwareBlur())
-        return TRUE;
     if (State.Canvas.View == NULL)
         return TRUE;
     RECT Capture;
@@ -3661,7 +3699,7 @@ DwmD3dShadow(const RECT *Bounds, LONGLONG X, LONGLONG Y, LONG Width, LONG Height
 {
     if (!State.Active || Bounds == NULL || Width <= 0 || Height <= 0 || WideExtent <= 0)
         return FALSE;
-    if (State.Software || WindowAlpha == 0 || !DrawIntersects(*Bounds))
+    if (WindowAlpha == 0 || !DrawIntersects(*Bounds))
         return TRUE;
     Constants Data = {};
     SetRectangle(Data, Bounds->left, Bounds->top, Bounds->right, Bounds->bottom);
@@ -3909,8 +3947,7 @@ DwmD3dEnd(void)
     if (!State.Active)
         return DWM_GPU_FAILED;
     UnbindTextures();
-    if (!State.DirectBackBuffer)
-        CopyOutput(State.BackBuffer, State.OutputRect, State.PresentedBuffers);
+    CopyOutput(State.BackBuffer, State.OutputRect, State.PresentedBuffers);
     for (ULONG Index = 0; Index < State.ExtraCount; ++Index)
         CopyOutput(State.Extras[Index].BackBuffer, State.Extras[Index].Rect, State.Extras[Index].PresentedBuffers);
     State.WorkPending = TRUE;
