@@ -33,10 +33,18 @@ extern void func_stdio_vformat_in(void);
 extern void func_stdio_vformat_out(void);
 extern void func__ismbchira_l(void);
 extern void func_C99Math(void);
+extern void func_bessel_j01(void);
+extern void func_bessel_jn(void);
+extern void func_bessel_y(void);
 extern void func_memory_casecmp(void);
 extern void func_string_casecmp(void);
 extern void func_string_ncasecmp(void);
+extern void func_math_norm(void);
 extern void func_memset(void);
+extern void func_runtime_fma3(void);
+extern void func_fphelpers_classify(void);
+extern void func_fphelpers_sign(void);
+extern void func_fphelpers_float_sign(void);
 extern void func_mbstring_collate(void);
 extern void func_mbstring_ncollate(void);
 extern void func_mbstring_nbcollate(void);
@@ -211,6 +219,9 @@ extern void func_numeric_float(void);
 extern void func_numeric_imax(void);
 extern void func_numeric_simple(void);
 extern void func_lround_boundary(void);
+extern void func_lrint_modes(void);
+extern void func_lrint_edges(void);
+extern void func_lround_edges(void);
 extern void func__ismbbpunct_l(void);
 extern void func_mbrtoc32split(void);
 extern void func_round(void);
@@ -363,10 +374,18 @@ const struct test winetest_testlist[] =
 {
     { "_ismbchira_l", func__ismbchira_l },
     { "C99Math", func_C99Math },
+    { "bessel_j01", func_bessel_j01 },
+    { "bessel_jn", func_bessel_jn },
+    { "bessel_y", func_bessel_y },
     { "memory_casecmp", func_memory_casecmp },
     { "string_casecmp", func_string_casecmp },
     { "string_ncasecmp", func_string_ncasecmp },
+    { "math_norm", func_math_norm },
     { "memset", func_memset },
+    { "runtime_fma3", func_runtime_fma3 },
+    { "fphelpers_classify", func_fphelpers_classify },
+    { "fphelpers_sign", func_fphelpers_sign },
+    { "fphelpers_float_sign", func_fphelpers_float_sign },
     { "mbstring_collate", func_mbstring_collate },
     { "mbstring_ncollate", func_mbstring_ncollate },
     { "mbstring_nbcollate", func_mbstring_nbcollate },
@@ -541,6 +560,9 @@ const struct test winetest_testlist[] =
     { "numeric_imax", func_numeric_imax },
     { "numeric_simple", func_numeric_simple },
     { "lround_boundary", func_lround_boundary },
+    { "lrint_modes", func_lrint_modes },
+    { "lrint_edges", func_lrint_edges },
+    { "lround_edges", func_lround_edges },
     { "_ismbbpunct_l", func__ismbbpunct_l },
     { "mbrtoc32split", func_mbrtoc32split },
     { "round", func_round },

@@ -16,11 +16,17 @@ list(APPEND SOURCE
     wcsdup.c
     wcsrev.c
     C99Math.c
+    bessel.c
     memory_casecmp.c
     string_casecmp.c
     string_ncasecmp.c
     mbstring_search.c
+    math_norm.c
     memset.c
+    runtime_fma3.c
+    fpclass_helpers_classify.c
+    fpclass_helpers_sign.c
+    fpclass_float_sign.c
     mbstring_collate.c
     mbstring_ncollate.c
     mbstring_nbcollate.c
@@ -180,6 +186,9 @@ list(APPEND SOURCE
     numeric_imax.c
     numeric_simple.c
     lround_boundary.c
+    lrint_modes.c
+    lrint_edges.c
+    lround_edges.c
     _ismbbpunct_l.c
     mbrtoc32split.c
     ../crt/round.c
