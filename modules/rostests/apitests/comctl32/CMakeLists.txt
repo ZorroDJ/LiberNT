@@ -3,15 +3,21 @@ list(APPEND SOURCE
     ../include/msgtrace.c
     button.c
     ButtonClickPoint.c
+    ButtonIdealFont.c
     ButtonImeContext.c
     ClassModule.c
     ComboCloseSelect.c
     ControlBackground.c
+    DialogButtonHeight.c
     DllGetVersion.c
     EditCreateNotify.c
     EditImeContext.c
     imagelist.c
     ListViewActivate.c
+    ListViewEmptyMarkup.c
+    ListViewArrangeScroll.c
+    ListViewFocusCues.c
+    StatusBarHeight.c
     ListViewGroups.c
     ListViewHeaderSync.c
     ListViewHover.c
@@ -27,10 +33,12 @@ list(APPEND SOURCE
     PropSheetRecalc.c
     PropSheetTitle.c
     PropSheetWizardInit.c
+    RebarColors.c
     ScrollBarControl.c
     TabControlKeys.c
     StatusBarResize.c
     SysLinkIdealSize.c
+    TaskDialogFont.c
     TaskDialogTitle.c
     TreeViewItemOffset.c
     TreeViewItemRect.c

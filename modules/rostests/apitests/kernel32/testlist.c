@@ -70,6 +70,7 @@ extern void func_CopyContext(void);
 extern void func_CopyFile(void);
 extern void func_ZeroFillExtend(void);
 extern void func_OplockCreate(void);
+extern void func_OplockFilter(void);
 extern void func_OplockLevel2Break(void);
 extern void func_CopyFileProgress(void);
 extern void func_CpuSetsApi(void);
@@ -155,6 +156,7 @@ extern void func_KernelBaseUrl(void);
 extern void func_KnownDlls(void);
 extern void func_LCMapString(void);
 extern void func_LoadLibraryAlteredSearchPath(void);
+extern void func_LoadLibraryEmptyName(void);
 extern void func_LoadLibraryExW(void);
 extern void func_LockFileClose(void);
 extern void func_LockFileEx(void);
@@ -382,6 +384,7 @@ const struct test winetest_testlist[] =
     { "CopyFile",                func_CopyFile },
     { "ZeroFillExtend",          func_ZeroFillExtend },
     { "OplockCreate",            func_OplockCreate },
+    { "OplockFilter",            func_OplockFilter },
     { "OplockLevel2Break",            func_OplockLevel2Break },
     { "CopyFileProgress",            func_CopyFileProgress },
     { "CpuSetsApi",                  func_CpuSetsApi },
@@ -467,6 +470,7 @@ const struct test winetest_testlist[] =
     { "KnownDlls",                   func_KnownDlls },
     { "LCMapString",                 func_LCMapString },
     { "LoadLibraryAlteredSearchPath", func_LoadLibraryAlteredSearchPath },
+    { "LoadLibraryEmptyName",        func_LoadLibraryEmptyName },
     { "LoadLibraryExW",              func_LoadLibraryExW },
     { "LockFileClose",               func_LockFileClose },
     { "LockFileEx",                  func_LockFileEx },

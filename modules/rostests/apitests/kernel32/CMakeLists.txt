@@ -73,6 +73,7 @@ list(APPEND SOURCE
     CopyFile.c
     ZeroFillExtend.c
     OplockCreate.c
+    OplockFilter.c
     OplockLevel2Break.c
     CopyFileProgress.c
     CpuSetsApi.c
@@ -159,6 +160,7 @@ list(APPEND SOURCE
     KnownDlls.c
     LCMapString.c
     LoadLibraryAlteredSearchPath.c
+    LoadLibraryEmptyName.c
     LoadLibraryExW.c
     LockFileClose.c
     LockFileEx.c

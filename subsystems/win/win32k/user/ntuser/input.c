@@ -1709,6 +1709,8 @@ NtUserSendInput(
         switch (SafeInput.type)
         {
             case INPUT_MOUSE:
+                if (gpdeskInputDesktop && gpdeskInputDesktop->pDeskInfo)
+                    gpdeskInputDesktop->pDeskInfo->LastInputWasMouse = TRUE;
                 if (UserSendMouseInput(&SafeInput.mi, TRUE))
                     uRet++;
                 break;
