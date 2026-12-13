@@ -257,6 +257,7 @@ KMT_TESTFUNC Test_IoInterfaceOrderCheck;
 KMT_TESTFUNC Test_IoResourceSearch;
 KMT_TESTFUNC Test_IoMessageInterruptClaim;
 KMT_TESTFUNC Test_IoCreateDriverContext;
+KMT_TESTFUNC Test_IoBuildFsdRequest;
 KMT_TESTFUNC Test_IoDefaultDispatch;
 KMT_TESTFUNC Test_PciLineInterrupt;
 KMT_TESTFUNC Test_IoStorageDumpPath;
@@ -536,6 +537,7 @@ KMT_TESTFUNC Test_IoErrorLogEntry;
 KMT_TESTFUNC Test_IoPciPdoPnp;
 KMT_TESTFUNC Test_IoRamdiskPnp;
 KMT_TESTFUNC Test_IoPciBusFdo;
+KMT_TESTFUNC Test_IoPciRemoveUnstarted;
 KMT_TESTFUNC Test_IoPciOrphanPdo;
 KMT_TESTFUNC Test_IoPciD3Cold;
 KMT_TESTFUNC Test_IoPciDeviceReset;
@@ -754,6 +756,7 @@ const KMT_TEST TestList[] =
     { "IoResourceSearch",                   Test_IoResourceSearch },
     { "IoMessageInterruptClaim",            Test_IoMessageInterruptClaim },
     { "IoCreateDriverContext",              Test_IoCreateDriverContext },
+    { "IoBuildFsdRequest",                  Test_IoBuildFsdRequest },
     { "IoDefaultDispatch",                  Test_IoDefaultDispatch },
     { "PciLineInterrupt",                   Test_PciLineInterrupt },
     { "IoStorageDumpPath",            Test_IoStorageDumpPath },
@@ -812,6 +815,7 @@ const KMT_TEST TestList[] =
     { "IoPciPdoPnp",                        Test_IoPciPdoPnp },
     { "IoRamdiskPnp",                       Test_IoRamdiskPnp },
     { "IoPciBusFdo",                        Test_IoPciBusFdo },
+    { "IoPciRemoveUnstarted",               Test_IoPciRemoveUnstarted },
     { "-IoPciOrphanPdo",                    Test_IoPciOrphanPdo },
     { "IoPciD3Cold",                        Test_IoPciD3Cold },
     { "IoPciDeviceReset",                   Test_IoPciDeviceReset },

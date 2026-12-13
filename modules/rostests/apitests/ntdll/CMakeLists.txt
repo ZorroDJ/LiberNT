@@ -93,6 +93,7 @@ list(APPEND SOURCE
     ExceptionLoaderList.c
     FastFail.c
     load_notifications.c
+    LoadAppHive.c
     locale.c
     memmove.c
     memset.c
@@ -110,6 +111,7 @@ list(APPEND SOURCE
     NtConvertAuxiliaryCounter.c
     NtCopyFileChunk.c
     NtCreateFile.c
+    NtCreateTrailingSlash.c
     NtCreateKey.c
     NtCreateKeyCached.c
     NtCreateNamedPipeFile.c
@@ -314,6 +316,8 @@ list(APPEND SOURCE
     SystemTimeAtBoot.c
     Timer.c
     UserHiveLinks.c
+    UserProcessImageAccess.c
+    Wow64ProcessParameters.c
     precomp.h)
 
 if(ARCH STREQUAL "i386" OR ARCH STREQUAL "amd64")
