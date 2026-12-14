@@ -3931,9 +3931,8 @@ DxgkpDisplayCommitVidPnCandidateWithTarget(
                 InterlockedAnd(&Adapter->DeferredVisibleSourceMask, ~(LONG)(1UL << VisArgs.VidPnSourceId));
             /* TODO: defer every SetTimingsFromVidPn activation and present the CDD primary of unowned sources (Win11 SetVidPnSourceActive) */
             if (VisArgs.Visible && UseSetTimings && VisArgs.VidPnSourceId < 32 &&
-                DxgkPresentGetFrameCount(Adapter, VisArgs.VidPnSourceId) == 0)
+                DxgkPresentDeferVisibility(Adapter, VisArgs.VidPnSourceId))
             {
-                InterlockedOr(&Adapter->DeferredVisibleSourceMask, (LONG)(1UL << VisArgs.VidPnSourceId));
                 DXGKRNL_TRACE("DxgkpCommitVidPnToMiniport: source %u becomes visible with its first frame\n",
                               VisArgs.VidPnSourceId);
                 continue;
@@ -6092,6 +6091,11 @@ DxgkpDisplayDispatch(
             ULONG IoCode = Stack->Parameters.DeviceIoControl.IoControlCode;
             if ((IoCode & 0xFFFF0000) == 0x00230000)
             {
+                if (Stack->MajorFunction == IRP_MJ_DEVICE_CONTROL && Irp->RequestorMode == UserMode)
+                {
+                    Status = STATUS_ACCESS_DENIED;
+                    break;
+                }
                 ExReleaseRundownProtection(&Bridge->Rundown);
                 Status = DxgkpDispatchBufferedIoctl(Irp, Stack);
                 Irp->IoStatus.Status = Status;
@@ -7733,6 +7737,19 @@ DxgkDisplayDispatchPnp(
     return TRUE;
 }
 
+static BOOLEAN
+DxgkpDisplayRefusesRequest(
+    _In_ PIRP Irp)
+{
+    PIO_STACK_LOCATION Stack = IoGetCurrentIrpStackLocation(Irp);
+    ULONG IoCode = Stack->Parameters.DeviceIoControl.IoControlCode;
+
+    if (Stack->MajorFunction != IRP_MJ_DEVICE_CONTROL || Irp->RequestorMode != UserMode)
+        return FALSE;
+    return IoCode == IOCTL_VIDEO_MAP_VIDEO_MEMORY || IoCode == IOCTL_VIDEO_UNMAP_VIDEO_MEMORY ||
+           IoCode == IOCTL_VIDEO_ENUM_MONITOR_PDO || IoCode == IOCTL_VIDEO_INIT_WIN32K_CALLBACKS;
+}
+
 /* ========================================================================
  * DxgkDisplayDispatchIoctl
  *
@@ -7749,16 +7766,27 @@ DxgkDisplayDispatchIoctl(
     _Out_ PNTSTATUS      Status)
 {
     PDXGKP_SOURCE_DISPLAY Display = DxgkpSourceDisplayFromDevice(DeviceObject);
-    PDXGKP_DISPLAY_BRIDGE Bridge;
+    PDXGKP_DISPLAY_BRIDGE Bridge = NULL;
 
+    if (Display == NULL)
+    {
+        Bridge = DxgkpDisplayBridgeFromDevice(DeviceObject);
+        if (Bridge == NULL)
+            return FALSE;
+    }
+    if (DxgkpDisplayRefusesRequest(Irp))
+    {
+        *Status = STATUS_ACCESS_DENIED;
+        Irp->IoStatus.Status = STATUS_ACCESS_DENIED;
+        Irp->IoStatus.Information = 0;
+        IoCompleteRequest(Irp, IO_NO_INCREMENT);
+        return TRUE;
+    }
     if (Display != NULL)
     {
         *Status = DxgkpSourceDisplayDispatch(Display, Irp);
         return TRUE;
     }
-    Bridge = DxgkpDisplayBridgeFromDevice(DeviceObject);
-    if (Bridge == NULL)
-        return FALSE;
 
     /* DxgkpDisplayDispatch completes the IRP and returns NTSTATUS */
     *Status = DxgkpDisplayDispatch(Bridge, Irp);

@@ -188,8 +188,8 @@ NTSTATUS NTAPI DxgkpCopyToUserBuffer(_Out_writes_bytes_(BufferSize) PVOID Destin
 NTSTATUS NTAPI DxgkpProbeOutputBuffer(_Out_writes_bytes_(BufferSize) PVOID DestinationBuffer, _In_ SIZE_T BufferSize, _In_ KPROCESSOR_MODE AccessMode);
 NTSTATUS NTAPI DxgkpCaptureUserBuffer(_In_reads_bytes_opt_(BufferSize) CONST VOID *SourceBuffer, _In_ SIZE_T BufferSize, _In_ KPROCESSOR_MODE AccessMode, _In_ ULONG PoolTag, _Outptr_result_bytebuffer_maybenull_(BufferSize) PVOID *CapturedBuffer);
 NTSTATUS NTAPI DxgkpCreateContextWithAccessMode(_Inout_ D3DKMT_CREATECONTEXT *CreateContext, _In_ KPROCESSOR_MODE EmbeddedBufferMode);
-NTSTATUS NTAPI DxgkpCreateAllocationWithAccessMode(_Inout_ D3DKMT_CREATEALLOCATION *CreateAllocation, _In_ KPROCESSOR_MODE EmbeddedBufferMode);
-NTSTATUS NTAPI DxgkpCreateAllocation2WithAccessMode(_Inout_ D3DKMT_CREATEALLOCATION *CreateAllocation, _In_ KPROCESSOR_MODE EmbeddedBufferMode);
+NTSTATUS NTAPI DxgkpCreateAllocationWithAccessMode(_Inout_ D3DKMT_CREATEALLOCATION *CreateAllocation, _In_ KPROCESSOR_MODE EmbeddedBufferMode, _In_ KPROCESSOR_MODE SystemMemoryMode);
+NTSTATUS NTAPI DxgkpCreateAllocation2WithAccessMode(_Inout_ D3DKMT_CREATEALLOCATION *CreateAllocation, _In_ KPROCESSOR_MODE EmbeddedBufferMode, _In_ KPROCESSOR_MODE SystemMemoryMode);
 NTSTATUS NTAPI DxgkpSetVidPnSourceOwnerWithAccessMode(_In_ D3DKMT_SETVIDPNSOURCEOWNER *SetVidPnSourceOwner, _In_ KPROCESSOR_MODE EmbeddedBufferMode);
 
 /* ========================================================================
@@ -678,6 +678,7 @@ struct _DXGKRNL_ADAPTER
     ULONG                       PowerMemoryRefreshComponent;
     BOOLEAN                     PowerD3TransitionTwoStates;
     volatile LONG               PowerManagementStarted;
+    BOOLEAN                     RuntimePowerManagement;
     UNICODE_STRING              GraphicsPowerInterfaceName;
     BOOLEAN                     GraphicsPowerInterfaceEnabled;
     BOOLEAN                     SharedPowerOpen;
@@ -688,6 +689,7 @@ struct _DXGKRNL_ADAPTER
     /* Held by a queued F-state worker until its final component-table access,
      * which follows the release of the queue slot. */
     EX_RUNDOWN_REF              PowerFStateRundownRef;
+    EX_RUNDOWN_REF              PowerHandleRundownRef;  /* Miniport calls that use PoFxHandle */
 
     /*
      * Full registry path of the display adapter's PnP software key
@@ -1064,6 +1066,7 @@ struct _DXGKRNL_ADAPTER
      * it is started and the query is on the ICD's per-present path. */
     D3DKMT_OPENGLINFO           CachedOpenGlInfo[2];
     volatile LONG               OpenGlInfoCached[2];
+    DECLSPEC_ALIGN(8) volatile LONG64 UserModeDriverState;
     /* TDR diagnostics: paging-buffer build accounting per operation type. */
     volatile LONG               PagingBuildCount[16];
     volatile LONG               PagingZeroByteBuildCount[16];
@@ -1253,6 +1256,7 @@ struct _DXGKRNL_ADAPTER
     PVOID                       SourceGammaBuffer[DXGKP_GAMMA_SOURCES];
     D3DDDI_GAMMARAMP_TYPE       SourceGammaType[DXGKP_GAMMA_SOURCES];
     SIZE_T                      SourceGammaSize[DXGKP_GAMMA_SOURCES];
+    PDXGKRNL_DEVICE             SourceGammaDevice[DXGKP_GAMMA_SOURCES];
 
     /*
      * Advanced colour (HDR), per target.  Requested is what the user asked
@@ -2281,6 +2285,8 @@ typedef struct _DXGKRNL_SYNC_OBJECT
     /* Direct destroy and device cleanup race for this final-owner claim. */
     volatile LONG               TeardownClaimed;
     volatile LONG64             FenceValue;
+    /* The highest monitored fence value a context signal was admitted for. */
+    volatile LONG64             FenceQueuedValue;
     volatile LONG               TdrAffected;
     volatile LONG               MutexOwned;
     volatile LONG64             SemaphoreCount;
@@ -2342,10 +2348,11 @@ typedef struct _DXGKRNL_SYNC_OBJECT
     LIST_ENTRY                  ViewListHead;
     LIST_ENTRY                  ViewListEntry;
     volatile LONG               ViewCount;
+    LIST_ENTRY                  StreamWaiterListHead;
     /* A shared object's state lives in a core that belongs to no device; every holder, the creator included, holds a view of it. */
     PDXGKRNL_ADAPTER            CoreAdapter;
     LUID                        CoreAdapterLuid;
-    DXGK_SYNC_WAIT_CORE_REGISTRY CoreWaitRegistry;
+    PDXGK_SYNC_WAIT_CORE_REGISTRY CoreWaitRegistry;
     struct _DXGKRNL_SYNC_OBJECT *HomeView;
     volatile LONG               MonitoredPageQuarantined;
 
@@ -2362,6 +2369,13 @@ typedef struct _DXGKRNL_SYNC_OBJECT
     KSPIN_LOCK                  PeriodicSignalLock;
     LIST_ENTRY                  PeriodicListEntry;
 } DXGKRNL_SYNC_OBJECT, *PDXGKRNL_SYNC_OBJECT;
+
+/* A context stream that waits for a shared fence, on whichever device. */
+typedef struct _DXGKRNL_SYNC_STREAM_WAITER
+{
+    LIST_ENTRY Link;
+    PDXGKRNL_DEVICE Device;
+} DXGKRNL_SYNC_STREAM_WAITER, *PDXGKRNL_SYNC_STREAM_WAITER;
 
 #include "context_sync.h"
 
@@ -3608,6 +3622,24 @@ DxgkpReferenceSyncObjectView(
     _Out_opt_ PDXGKRNL_DEVICE *ViewDevice,
     _Out_opt_ D3DDDI_SYNCHRONIZATIONOBJECT_FLAGS *ViewFlags);
 
+BOOLEAN
+DxgkSyncObjectIsSharedFence(
+    _In_ PDXGKRNL_SYNC_OBJECT SyncObj);
+
+VOID
+DxgkSyncLinkStreamWaiter(
+    _Inout_ PDXGKRNL_SYNC_OBJECT SyncObj,
+    _In_ PDXGKRNL_DEVICE Device,
+    _Out_ PDXGKRNL_SYNC_STREAM_WAITER Waiter);
+
+VOID
+DxgkSyncUnlinkStreamWaiter(
+    _Inout_ PDXGKRNL_SYNC_STREAM_WAITER Waiter);
+
+VOID
+DxgkSyncWakeStreamWaiters(
+    _In_ PDXGKRNL_SYNC_OBJECT SyncObj);
+
 VOID
 DxgkSyncWakeViews(
     _In_opt_ PDXGKRNL_SYNC_OBJECT SyncObj);
@@ -3659,6 +3691,17 @@ DxgkSyncShareNtObject(
     _In_ ACCESS_MASK DesiredAccess,
     _In_ POBJECT_ATTRIBUTES ObjectAttributes,
     _Out_ PHANDLE NtHandle);
+
+NTSTATUS
+DxgkSyncReferenceNtShared(
+    _In_ D3DKMT_HANDLE hSyncObject,
+    _Out_ PDXGKRNL_SYNC_OBJECT *SyncObj);
+
+NTSTATUS
+DxgkSyncOpenNtShared(
+    _In_ PDXGKRNL_SYNC_OBJECT SyncObj,
+    _In_ D3DKMT_HANDLE hDevice,
+    _Out_ D3DKMT_HANDLE *hSyncObject);
 
 NTSTATUS
 DxgkSyncOpenFromNtHandle(
@@ -3984,6 +4027,10 @@ NTSTATUS
 NTAPI
 DxgkGetShadowSurface(
     _Inout_ DXGKMT_GETSHADOWSURFACE *pGetShadowSurface);
+
+BOOLEAN
+DxgkAdapterHasUserModeDriver(
+    _In_ PDXGKRNL_ADAPTER Adapter);
 
 BOOLEAN
 DxgkIsDisplayAdapter(
@@ -4423,6 +4470,11 @@ DxgkPresentAccountFrame(
 LONG
 DxgkPresentGetFrameCount(
     _In_ PDXGKRNL_ADAPTER               Adapter,
+    _In_ D3DDDI_VIDEO_PRESENT_SOURCE_ID VidPnSourceId);
+
+BOOLEAN
+DxgkPresentDeferVisibility(
+    _In_ PDXGKRNL_ADAPTER Adapter,
     _In_ D3DDDI_VIDEO_PRESENT_SOURCE_ID VidPnSourceId);
 
 VOID
@@ -4983,6 +5035,12 @@ DxgkCreatePagingSystemContext(
 NTSTATUS
 DxgkDestroyPagingSystemContext(
     _In_ PDXGKRNL_ADAPTER Adapter);
+
+#if DBG
+VOID
+DxgkAssertNoAdapterProcesses(
+    _In_ PDXGKRNL_ADAPTER Adapter);
+#endif
 
 NTSTATUS
 NTAPI

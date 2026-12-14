@@ -1062,6 +1062,27 @@ DxgkpAcquireProcessRecordKind(
     }
 }
 
+#if DBG
+/* Records are found by adapter address, so one left behind would be taken for the next adapter placed there. */
+VOID
+DxgkAssertNoAdapterProcesses(
+    _In_ PDXGKRNL_ADAPTER Adapter)
+{
+    PLIST_ENTRY Entry;
+
+    PAGED_CODE();
+
+    ExAcquireFastMutex(&DxgkProcessListLock);
+    for (Entry = DxgkProcessListHead.Flink;
+         Entry != &DxgkProcessListHead;
+         Entry = Entry->Flink)
+    {
+        ASSERT(CONTAINING_RECORD(Entry, DXGKRNL_PROCESS, GlobalProcessListEntry)->Adapter != Adapter);
+    }
+    ExReleaseFastMutex(&DxgkProcessListLock);
+}
+#endif
+
 NTSTATUS
 DxgkAcquireProcessRecord(
     _In_ PDXGKRNL_ADAPTER Adapter,
@@ -2325,27 +2346,10 @@ DxgkpCreateDevice(
         return STATUS_NOT_SUPPORTED;
     }
 
-    Status = DxgkCreateDeviceHandle(Device, Device->OwnerProcess, &Device->Handle);
-    if (!NT_SUCCESS(Status))
-    {
-        InterlockedExchange(&Device->TeardownClaimed, 1);
-        (VOID)DxgkpDestroyDetachedDevice(Device);
-        DxgkEndDeviceLifecycleOperation(Adapter);
-        if (KmdTransactionStarted)
-        {
-            DxgkEndKmdTransaction(Adapter);
-            DxgkDereferenceAdapter(Adapter);
-        }
-        return Status;
-    }
-
-    DXGKRNL_TRACE("DxgkCreateDevice: Device %p handle 0x%08X\n", Device, Device->Handle);
-
     (VOID)KeWaitForSingleObject(&Adapter->AdapterMutex, Executive, KernelMode, FALSE, NULL);
     if (InterlockedCompareExchange(&Adapter->RundownStarted, 0, 0) != 0 || Adapter->State != DxgkAdapterStateStarted || InterlockedCompareExchange(&Device->Destroying, 0, 0) != 0)
     {
         KeReleaseMutex(&Adapter->AdapterMutex, FALSE);
-        DxgkRemoveDeviceHandleObject(Device);
         InterlockedExchange(&Device->TeardownClaimed, 1);
         (VOID)DxgkpDestroyDetachedDevice(Device);
         DxgkEndDeviceLifecycleOperation(Adapter);
@@ -2368,7 +2372,6 @@ DxgkpCreateDevice(
     {
         ExReleaseFastMutex(&Device->ProcessRecord->ProcessMutex);
         KeReleaseMutex(&Adapter->AdapterMutex, FALSE);
-        DxgkRemoveDeviceHandleObject(Device);
         InterlockedExchange(&Device->TeardownClaimed, 1);
         (VOID)DxgkpDestroyDetachedDevice(Device);
         DxgkEndDeviceLifecycleOperation(Adapter);
@@ -2379,12 +2382,30 @@ DxgkpCreateDevice(
         }
         return STATUS_INVALID_DEVICE_STATE;
     }
-    InsertTailList(&Adapter->DeviceListHead, &Device->DeviceListEntry);
     Device->ProcessRecord->HasCreatedDevice = TRUE;
     ExReleaseFastMutex(&Device->ProcessRecord->ProcessMutex);
-    KeReleaseMutex(&Adapter->AdapterMutex, FALSE);
 
+    /*
+     * The device can be destroyed through its handle, which waits for
+     * AdapterMutex.  Make the handle last and take it before the mutex drops.
+     */
+    Status = DxgkCreateDeviceHandle(Device, Device->OwnerProcess, &Device->Handle);
+    if (!NT_SUCCESS(Status))
+    {
+        KeReleaseMutex(&Adapter->AdapterMutex, FALSE);
+        InterlockedExchange(&Device->TeardownClaimed, 1);
+        (VOID)DxgkpDestroyDetachedDevice(Device);
+        DxgkEndDeviceLifecycleOperation(Adapter);
+        if (KmdTransactionStarted)
+        {
+            DxgkEndKmdTransaction(Adapter);
+            DxgkDereferenceAdapter(Adapter);
+        }
+        return Status;
+    }
+    InsertTailList(&Adapter->DeviceListHead, &Device->DeviceListEntry);
     pCreateDevice->hDevice = Device->Handle;
+    KeReleaseMutex(&Adapter->AdapterMutex, FALSE);
 
     DXGKRNL_TRACE("DxgkCreateDevice: success hDevice=0x%08X\n", pCreateDevice->hDevice);
     DxgkEndDeviceLifecycleOperation(Adapter);
@@ -2470,7 +2491,6 @@ DxgkpDestroyDetachedDevice(
         DxgkRemoveDeviceHandleObject(Device);
         DxgkVidPnCleanupDeviceOwners(Device);
         DxgkD3dkmtDeviceCleanup(Device);
-        DxgkCleanupDeviceSynchronizationObjects(Device);
     }
 
     for (;;)
@@ -2509,6 +2529,8 @@ DxgkpDestroyDetachedDevice(
         }
     }
 
+    /* The GPU reads and writes the fences of the device until its contexts are gone. */
+    DxgkCleanupDeviceSynchronizationObjects(Device);
     Status = DxgkOverlayCleanupDevice(Device);
     /* Virtual DMA pool entries retain this device so their GPUVA address
      * space remains valid. Destroy those entries before waiting for the last
@@ -2814,9 +2836,14 @@ DxgkpCreateContextCaptured(
         return Status;
     }
 
-    Status = DxgkCreateContextHandle(Context, Device->OwnerProcess, &Context->Handle);
+    ExAcquireFastMutex(&Device->DeviceMutex);
+    Status = STATUS_DELETE_PENDING;
+    /* The context can be destroyed through its handle, which waits for DeviceMutex */
+    if (InterlockedCompareExchange(&Device->Destroying, 0, 0) == 0)
+        Status = DxgkCreateContextHandle(Context, Device->OwnerProcess, &Context->Handle);
     if (!NT_SUCCESS(Status))
     {
+        ExReleaseFastMutex(&Device->DeviceMutex);
         DxgkpRollbackCreatedContext(Context);
         if (KmdTransactionStarted)
         {
@@ -2825,26 +2852,9 @@ DxgkpCreateContextCaptured(
         }
         return Status;
     }
-
-    DXGKRNL_TRACE("DxgkCreateContext: Context %p handle 0x%08X\n", Context, Context->Handle);
-
-    ExAcquireFastMutex(&Device->DeviceMutex);
-    if (InterlockedCompareExchange(&Device->Destroying, 0, 0) != 0)
-    {
-        ExReleaseFastMutex(&Device->DeviceMutex);
-        DxgkRemoveContextHandleObject(Context);
-        DxgkpRollbackCreatedContext(Context);
-        if (KmdTransactionStarted)
-        {
-            DxgkEndKmdTransaction(Adapter);
-            DxgkDereferenceAdapter(Adapter);
-        }
-        return STATUS_DELETE_PENDING;
-    }
     InsertTailList(&Device->ContextListHead, &Context->ContextListEntry);
-    ExReleaseFastMutex(&Device->DeviceMutex);
-
     pCreateContext->hContext = Context->Handle;
+    ExReleaseFastMutex(&Device->DeviceMutex);
 
     DXGKRNL_TRACE("DxgkCreateContext: success hContext=0x%08X\n", pCreateContext->hContext);
     if (KmdTransactionStarted)
@@ -3169,9 +3179,14 @@ DxgkCreateContextVirtual(
         return Status;
     }
 
-    Status = DxgkCreateContextHandle(Context, Device->OwnerProcess, &Context->Handle);
+    ExAcquireFastMutex(&Device->DeviceMutex);
+    Status = STATUS_DELETE_PENDING;
+    /* The context can be destroyed through its handle, which waits for DeviceMutex */
+    if (InterlockedCompareExchange(&Device->Destroying, 0, 0) == 0)
+        Status = DxgkCreateContextHandle(Context, Device->OwnerProcess, &Context->Handle);
     if (!NT_SUCCESS(Status))
     {
+        ExReleaseFastMutex(&Device->DeviceMutex);
         DxgkpRollbackCreatedContext(Context);
         if (KmdTransactionStarted)
         {
@@ -3180,24 +3195,10 @@ DxgkCreateContextVirtual(
         }
         return Status;
     }
-
-    ExAcquireFastMutex(&Device->DeviceMutex);
-    if (InterlockedCompareExchange(&Device->Destroying, 0, 0) != 0)
-    {
-        ExReleaseFastMutex(&Device->DeviceMutex);
-        DxgkRemoveContextHandleObject(Context);
-        DxgkpRollbackCreatedContext(Context);
-        if (KmdTransactionStarted)
-        {
-            DxgkEndKmdTransaction(Adapter);
-            DxgkDereferenceAdapter(Adapter);
-        }
-        return STATUS_DELETE_PENDING;
-    }
     InsertTailList(&Device->ContextListHead, &Context->ContextListEntry);
+    pCreateContext->hContext = Context->Handle;
     ExReleaseFastMutex(&Device->DeviceMutex);
 
-    pCreateContext->hContext = Context->Handle;
     if (KmdTransactionStarted)
     {
         DxgkEndKmdTransaction(Adapter);

@@ -55,6 +55,7 @@ list(APPEND SOURCE
     GetCurrentObject.c
     GetDIBColorTable.c
     GetDIBits.c
+    GetDIBitsCorePal.c
     GetFontResourceInfoW.c
     GetGlyphIndices.c
     GetGlyphOutline.c
@@ -65,6 +66,7 @@ list(APPEND SOURCE
     GetTextExtentExPoint.c
     GetTextFace.c
     GetTextMetrics.c
+    LongFamilyName.c
     LPtoDP.c
     MaskBlt.c
     NtGdiAddFontResource.c
@@ -73,6 +75,8 @@ list(APPEND SOURCE
     PaintRgn.c
     PatBlt.c
     PenDelete.c
+    PlayDamagedMetaFile.c
+    PlayDamagedWinMetaFile.c
     Rectangle.c
     RealizePalette.c
     RegionLockRace.c

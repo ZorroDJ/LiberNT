@@ -16,6 +16,7 @@ list(APPEND SOURCE
     ListViewActivate.c
     ListViewEmptyMarkup.c
     ListViewArrangeScroll.c
+    ListViewFirstPaint.c
     ListViewFocusCues.c
     StatusBarHeight.c
     ListViewGroups.c
@@ -44,6 +45,7 @@ list(APPEND SOURCE
     TreeViewItemRect.c
     TreeViewLabelEdit.c
     testlist.c
+    ThemeChangeColors.c
     themestate.c
     toolbar.c
     ToolbarExtras.c

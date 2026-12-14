@@ -1136,6 +1136,13 @@ ThemeGetGlassKey(HWND hWnd, COLORREF *pcrKey)
     return TRUE;
 }
 
+static BOOL
+ThemeHasGlassFrame(PDRAW_CONTEXT pcontext)
+{
+    return GetPropW(pcontext->hWnd, DWM_PROP_FRAME_ALPHA) != NULL &&
+           ThemeHasCustomTopCaption(&pcontext->wi);
+}
+
 /* Used only from mouse event handlers */
 static void
 ThemeDrawCaptionButtons(PDRAW_CONTEXT pcontext, DWORD htHot, DWORD htDown)
@@ -1195,6 +1202,8 @@ ThemeDrawCaption(PDRAW_CONTEXT pcontext, RECT* prcCurrent, DWORD htHot, DWORD ht
                  (ULONG_PTR)GetPropW(pcontext->hWnd, DWM_PROP_BACKDROP_REGION) == DWM_BACKDROP_REGION_NONCLIENT &&
                  ThemeGetGlassKey(pcontext->hWnd, &crKey))
             ThemeFillSolidRect(pcontext->hDC, &rcPart, crKey);
+        else if (ThemeHasGlassFrame(pcontext))
+            FillRect(pcontext->hDC, &rcPart, GetStockObject(BLACK_BRUSH));
         else if (pcontext->DarkMode)
             ThemeDrawDarkPart(pcontext, frameActive, iPart, frameActive ? FS_ACTIVE : FS_INACTIVE, &rcPart);
         else
@@ -1440,7 +1449,7 @@ static void ThemeDrawScrollBarsGrip(PDRAW_CONTEXT pcontext, RECT* prcCurrent)
 
     rcPart.top = rcPart.bottom - GetSystemMetrics(SM_CYHSCROLL);
 
-    FillRect(pcontext->hDC, &rcPart, GetSysColorBrush(COLOR_BTNFACE));
+    ThemeDrawScrollBarCorner(pcontext, &rcPart);
 
     hwndParent = GetParent(pcontext->hWnd);
     GetClientRect(hwndParent, &ParentClientRect);
@@ -1935,9 +1944,44 @@ DefWndNCHitTest(HWND hWnd, POINT Point)
     return HTNOWHERE;
 }
 
+static BOOL
+ThemeFrameIsUnthemed(HWND hWnd, UINT Msg)
+{
+    DWORD Error = GetLastError();
+    DWORD Style;
+    BOOL Unthemed;
+
+    switch (Msg)
+    {
+    case WM_NCPAINT:
+    case WM_NCUAHDRAWCAPTION:
+    case WM_NCUAHDRAWFRAME:
+    case WM_NCACTIVATE:
+    case WM_NCMOUSEMOVE:
+    case WM_NCMOUSELEAVE:
+    case WM_NCLBUTTONDOWN:
+    case WM_NCHITTEST:
+    case WM_GETTITLEBARINFOEX:
+    case WM_SYSCOMMAND:
+        break;
+    default:
+        return FALSE;
+    }
+
+    Style = GetWindowLongW(hWnd, GWL_STYLE);
+    if ((Style & WS_CAPTION) != WS_CAPTION)
+        return FALSE;
+    Unthemed = GetNCCaptionTheme(hWnd, Style) == NULL;
+    SetLastError(Error);
+    return Unthemed;
+}
+
 LRESULT CALLBACK
 ThemeWndProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam, WNDPROC DefWndProc)
 {
+    if (ThemeFrameIsUnthemed(hWnd, Msg))
+        return DefWndProc(hWnd, Msg, wParam, lParam);
+
     switch(Msg)
     {
     case WM_NCPAINT:
@@ -2007,6 +2051,7 @@ ThemeWndProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam, WNDPROC DefWndPr
         static const INT Child[] = { 5, 3, 2, 4 };
         PTITLEBARINFOEX Info = (PTITLEBARINFOEX)lParam;
         LRESULT Result = DefWndProc(hWnd, Msg, wParam, lParam);
+        BOOL Mirrored = (GetWindowLongW(hWnd, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
         PWND_DATA pwndData;
         RECT rcWindow;
         INT i;
@@ -2020,11 +2065,15 @@ ThemeWndProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam, WNDPROC DefWndPr
             ThemeCalculateCaptionButtonsPos(hWnd, NULL);
         for (i = CLOSEBUTTON; i <= HELPBUTTON; i++)
         {
-            if (IsRectEmpty(&Info->rgrect[Child[i - CLOSEBUTTON]]) ||
-                IsRectEmpty(&pwndData->rcCaptionButtons[i]))
+            RECT *Rect = &Info->rgrect[Child[i - CLOSEBUTTON]];
+
+            if (IsRectEmpty(Rect) || IsRectEmpty(&pwndData->rcCaptionButtons[i]))
                 continue;
-            Info->rgrect[Child[i - CLOSEBUTTON]] = pwndData->rcCaptionButtons[i];
-            OffsetRect(&Info->rgrect[Child[i - CLOSEBUTTON]], rcWindow.left, rcWindow.top);
+            *Rect = pwndData->rcCaptionButtons[i];
+            if (Mirrored)
+                SetRect(Rect, rcWindow.right - rcWindow.left - Rect->right, Rect->top,
+                        rcWindow.right - rcWindow.left - Rect->left, Rect->bottom);
+            OffsetRect(Rect, rcWindow.left, rcWindow.top);
         }
         return Result;
     }

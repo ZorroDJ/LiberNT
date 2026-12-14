@@ -1,7 +1,9 @@
 
 list(APPEND SOURCE
     AdapterPacketFilter.c
+    AdapterStart.c
     DeleteIpForwardEntry.c
+    GetBestRoute.c
     GetExtendedTcpTable.c
     GetExtendedUdpTable.c
     GetIfEntry.c
@@ -15,11 +17,15 @@ list(APPEND SOURCE
     GetTcpStatistics.c
     GetUdpStatistics.c
     IcmpEchoTimeChange.c
+    IcmpRequestFlags.c
     IfPacketCounters.c
     icmp.c
     icmp_echo.c
     icmp6_echo.c
+    IcmpReplyFlags.c
     InitializeIpInterfaceEntry.c
+    IpRenewAddress.c
+    IpconfigOutput.c
     NotifyIpInterfaceChange.c
     PacketFilter.c
     SendARP.c
@@ -31,5 +37,5 @@ list(APPEND SOURCE
 add_executable(iphlpapi_apitest ${SOURCE})
 target_link_libraries(iphlpapi_apitest wine ${PSEH_LIB})
 set_module_type(iphlpapi_apitest win32cui)
-add_importlibs(iphlpapi_apitest iphlpapi ws2_32 advapi32 msvcrt kernel32 ntdll)
+add_importlibs(iphlpapi_apitest iphlpapi ws2_32 setupapi advapi32 msvcrt kernel32 ntdll)
 add_rostests_file(TARGET iphlpapi_apitest)
