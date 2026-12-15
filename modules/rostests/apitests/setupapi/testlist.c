@@ -6,6 +6,7 @@ extern void func_ClassAddProperty(void);
 extern void func_AcpiDeviceCapabilities(void);
 extern void func_CfgMgr32EnumSubkeys(void);
 extern void func_ClassInstallParams(void);
+extern void func_CM_Set_DevNode_Registry_Property(void);
 extern void func_NewClassInstall(void);
 extern void func_devclass(void);
 extern void func_DeviceClassName(void);
@@ -48,6 +49,7 @@ extern void func_PciBridgeInterrupt(void);
 extern void func_PciBridgeWindows(void);
 extern void func_PciDebuggerDevice(void);
 extern void func_PciDeviceIds(void);
+extern void func_PciBridgeRestart(void);
 extern void func_PciPortResources(void);
 extern void func_DisableableParents(void);
 extern void func_HalDeviceIds(void);
@@ -77,6 +79,7 @@ const struct test winetest_testlist[] =
     { "AcpiDeviceCapabilities", func_AcpiDeviceCapabilities },
     { "CfgMgr32EnumSubkeys", func_CfgMgr32EnumSubkeys },
     { "ClassInstallParams", func_ClassInstallParams },
+    { "CM_Set_DevNode_Registry_Property", func_CM_Set_DevNode_Registry_Property },
     { "NewClassInstall", func_NewClassInstall },
     { "devclass", func_devclass },
     { "DeviceClassName", func_DeviceClassName },
@@ -119,6 +122,7 @@ const struct test winetest_testlist[] =
     { "PciBridgeWindows", func_PciBridgeWindows },
     { "PciDebuggerDevice", func_PciDebuggerDevice },
     { "PciDeviceIds", func_PciDeviceIds },
+    { "PciBridgeRestart", func_PciBridgeRestart },
     { "PciPortResources", func_PciPortResources },
     { "DisableableParents", func_DisableableParents },
     { "HalDeviceIds", func_HalDeviceIds },

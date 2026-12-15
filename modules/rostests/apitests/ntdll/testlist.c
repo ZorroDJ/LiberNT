@@ -5,6 +5,7 @@
 extern void func_LdrSystemDllRelocation(void);
 extern void func_InformationClassWin11(void);
 extern void func_CurrentDirectoryBlock(void);
+extern void func_RtlCreateUserProcessCurrentDirectory(void);
 extern void func_ThreadLastSystemCall(void);
 extern void func_NtNotifyChangeKey(void);
 extern void func__i64toa(void);
@@ -82,6 +83,7 @@ extern void func_NtAccessCheckByTypeResultList(void);
 extern void func_NtAdjustGroupsToken(void);
 extern void func_NtAdjustPrivilegesToken(void);
 extern void func_NtAllocateVirtualMemory(void);
+extern void func_NtAllocateVirtualMemoryReset(void);
 extern void func_NtApphelpCacheControl(void);
 extern void func_NtCompareTokens(void);
 #if defined(_M_IX86) || defined(_M_AMD64)
@@ -154,6 +156,7 @@ extern void func_NtQueryInformationFile(void);
 extern void func_NtQueryDirectoryFile(void);
 extern void func_NtQueryInformationProcess(void);
 extern void func_NtQueryInformationThread(void);
+extern void func_QueryInformationBufferProtect(void);
 extern void func_NtQueryInformationToken(void);
 extern void func_NtQueryKey(void);
 extern void func_ObjectTypeIndex(void);
@@ -319,6 +322,7 @@ extern void func_RtlxUnicodeStringToOemSize(void);
 extern void func_ChildDeviceMap(void);
 extern void func_NtProcessDeviceMap(void);
 extern void func_NtQueryDirectoryObject(void);
+extern void func_QueryDirectoryBufferProtect(void);
 extern void func_NtDuplicateTokenQos(void);
 extern void func_NtWaitForObjects(void);
 extern void func_SatisfiedWait(void);
@@ -360,6 +364,7 @@ const struct test winetest_testlist[] =
     { "LdrSystemDllRelocation", func_LdrSystemDllRelocation },
     { "InformationClassWin11", func_InformationClassWin11 },
     { "CurrentDirectoryBlock", func_CurrentDirectoryBlock },
+    { "RtlCreateUserProcessCurrentDirectory", func_RtlCreateUserProcessCurrentDirectory },
     { "ThreadLastSystemCall", func_ThreadLastSystemCall },
     { "NtNotifyChangeKey", func_NtNotifyChangeKey },
     // CRT tests from ../crt
@@ -436,6 +441,7 @@ const struct test winetest_testlist[] =
     { "NtAdjustGroupsToken",            func_NtAdjustGroupsToken },
     { "NtAdjustPrivilegesToken",        func_NtAdjustPrivilegesToken },
     { "NtAllocateVirtualMemory",        func_NtAllocateVirtualMemory },
+    { "NtAllocateVirtualMemoryReset",   func_NtAllocateVirtualMemoryReset },
     { "NtApphelpCacheControl",          func_NtApphelpCacheControl },
     { "NtCompareTokens",                func_NtCompareTokens },
 #if defined(_M_IX86) || defined(_M_AMD64)
@@ -508,6 +514,7 @@ const struct test winetest_testlist[] =
     { "NtQueryDirectoryFile",           func_NtQueryDirectoryFile },
     { "NtQueryInformationProcess",      func_NtQueryInformationProcess },
     { "NtQueryInformationThread",       func_NtQueryInformationThread },
+    { "QueryInformationBufferProtect",  func_QueryInformationBufferProtect },
     { "NtQueryInformationToken",        func_NtQueryInformationToken },
     { "NtQueryKey",                     func_NtQueryKey },
     { "ObjectTypeIndex",                func_ObjectTypeIndex },
@@ -671,6 +678,7 @@ const struct test winetest_testlist[] =
     { "ChildDeviceMap",                    func_ChildDeviceMap },
     { "NtProcessDeviceMap",                func_NtProcessDeviceMap },
     { "NtQueryDirectoryObject",            func_NtQueryDirectoryObject },
+    { "QueryDirectoryBufferProtect",       func_QueryDirectoryBufferProtect },
     { "NtDuplicateTokenQos",               func_NtDuplicateTokenQos },
     { "NtWaitForObjects",                  func_NtWaitForObjects },
     { "SatisfiedWait",                  func_SatisfiedWait },

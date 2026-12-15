@@ -1,6 +1,7 @@
 
 list(APPEND SOURCE
     ClassPropertyAndLog.c
+    CM_Set_DevNode_Registry_Property.c
     AcpiDeviceCapabilities.c
     ClassAddProperty.c
     CfgMgr32EnumSubkeys.c
@@ -45,6 +46,7 @@ list(APPEND SOURCE
     ParentIdPrefix.c
     PciBridgeInterrupt.c
     PciBridgeWindows.c
+    PciBridgeRestart.c
     PciPortResources.c
     PciDebuggerDevice.c
     PciDeviceIds.c
