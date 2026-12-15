@@ -19,6 +19,7 @@ list(APPEND SOURCE
     ChangeDisplaySettingsReset.c
     CaptionMetrics.c
     CharFuncs.c
+    ClipCursor.c
     CompositorWindows.c
     CloseWindow.c
     ConsoleControl.c
@@ -57,6 +58,7 @@ list(APPEND SOURCE
     DeferWindowPos.c
     DefFrameProc.c
     DefWindowProcNull.c
+    DefWindowProcRoot.c
     DeskWallpaper.c
     DestroyCursorIcon.c
     DestroyActiveWindow.c
@@ -79,6 +81,7 @@ list(APPEND SOURCE
     EnableScrollBar.c
     EnumDisplaySettings.c
     ForegroundAfterHide.c
+    FindWindowExBadName.c
     ForegroundConsoleMessageBox.c
     ForegroundHideLaunch.c
     ForegroundRetake.c
@@ -140,6 +143,7 @@ list(APPEND SOURCE
     MenuItemData.c
     MenuBarBackground.c
     MenuWindowBarInfo.c
+    MessageRange.c
     LithuanianUserMenus.c
     MessageStateAnalyzer.c
     MultiMonitor.c
@@ -172,6 +176,7 @@ list(APPEND SOURCE
     PrivateExtractIcons.c
     RealGetWindowClass.c
     RedrawWindow.c
+    RemoveSubMenu.c
     RegisterClassEx.c
     RegisterDeviceNotification.c
     RegisterHotKey.c
@@ -186,6 +191,7 @@ list(APPEND SOURCE
     SendMessageTimeout.c
     SendMessageTimeoutBuffer.c
     SendMessageInvalidNestedPointer.c
+    SendMessageNoStructure.c
     ServiceAccountDesktop.c
     ServiceNotification.c
     SendMessageTimeoutHung.c
@@ -196,6 +202,7 @@ list(APPEND SOURCE
     SetProp.c
     SetScrollInfo.c
     SetScrollRange.c
+    SetWorkAreaBuffer.c
     StructPadding.c
     SetWindowPlacement.c
     SharedInputLanguage.c

@@ -7,6 +7,7 @@
 
 #define SECURITY_WIN32
 #include "settings.h"
+#include "shadow.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
@@ -185,115 +186,15 @@ ShiftLightness(COLORREF color, double delta)
                ToGamma(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s));
 }
 
-static std::vector<double>
-ShadowKernel(double blur)
-{
-    /* Edge profiles of a rounded box's shadow under 4 px of blur, measured in Chrome */
-    static const double Small[4][3] = { { 0, 0, 0 }, { 25, 0, 0 }, { 67, 13, 0 }, { 90, 35, 9 } };
-    std::vector<double> kernel;
-
-    if (blur >= 4.0)
-    {
-        int width = max(1, (int)floor(blur / 2.0 * 3.0 * sqrt(2.0 * acos(-1.0)) / 4.0 + 0.5));
-        std::vector<double> first(width, 1.0 / width), last(width + (width % 2 ? 0 : 1), 1.0 / (width + (width % 2 ? 0 : 1)));
-
-        kernel.assign(1, 1.0);
-        const std::vector<double> *boxes[] = { &first, &first, &last };
-
-        for (size_t pass = 0; pass < _countof(boxes); pass++)
-        {
-            const std::vector<double> *box = boxes[pass];
-            std::vector<double> next(kernel.size() + box->size() - 1, 0.0);
-
-            for (size_t i = 0; i < kernel.size(); i++)
-            {
-                for (size_t j = 0; j < box->size(); j++)
-                    next[i + j] += kernel[i] * (*box)[j];
-            }
-            kernel.swap(next);
-        }
-        return kernel;
-    }
-    {
-        int low = (int)floor(blur), high = min(low + 1, 3);
-        double part = blur - low, taps[3];
-
-        /* FIXME: blurs between the measured whole pixels interpolate their kernels */
-        for (int i = 0; i < 3; i++)
-        {
-            double a = (Small[low][i] - (i < 2 ? Small[low][i + 1] : 0.0)) / 255.0;
-            double b = (Small[high][i] - (i < 2 ? Small[high][i + 1] : 0.0)) / 255.0;
-
-            taps[i] = a + (b - a) * part;
-        }
-        kernel.assign(7, 0.0);
-        kernel[3] = 1.0 - 2.0 * (taps[0] + taps[1] + taps[2]);
-        for (int i = 0; i < 3; i++)
-            kernel[2 - i] = kernel[4 + i] = taps[i];
-    }
-    return kernel;
-}
-
-static double
-BoxCoverage(double x, double y, double width, double height, double radius)
-{
-    double coverX = max(0.0, min(x + 1.0, width) - max(x, 0.0)), coverY = max(0.0, min(y + 1.0, height) - max(y, 0.0));
-    int hits = 0;
-
-    if (coverX <= 0.0 || coverY <= 0.0)
-        return 0.0;
-    if ((x + 1.0 > radius && x < width - radius) || (y + 1.0 > radius && y < height - radius))
-        return coverX * coverY;
-    for (int sy = 0; sy < 8; sy++)
-    {
-        for (int sx = 0; sx < 8; sx++)
-        {
-            double px = x + (sx + 0.5) / 8.0, py = y + (sy + 0.5) / 8.0;
-            double cx = min(max(px, radius), width - radius), cy = min(max(py, radius), height - radius);
-
-            hits += px >= 0.0 && py >= 0.0 && px <= width && py <= height &&
-                    (px - cx) * (px - cx) + (py - cy) * (py - cy) <= radius * radius;
-        }
-    }
-    return hits / 64.0;
-}
-
 static void
 FillShadow(Gdiplus::Graphics &graphics, Gdiplus::RectF box, float radius, float offset, float blur, BYTE alpha)
 {
-    std::vector<double> kernel = ShadowKernel(blur);
-    int reach = (int)kernel.size() / 2 + 1;
-    int left = (int)floor(box.X) - reach, top = (int)floor(box.Y + offset) - reach;
-    int width = (int)ceil(box.GetRight()) + reach - left, height = (int)ceil(box.GetBottom() + offset) + reach - top;
-    int centre = (int)kernel.size() / 2;
-    double corner = min((double)radius, min(box.Width, box.Height) / 2.0);
-    std::vector<double> mask((size_t)width * height), pass((size_t)width * height, 0.0);
+    ShadowMask shadow = MakeShadow(box.X, box.Y, box.Width, box.Height, radius, offset, blur);
+    int left = shadow.Left, top = shadow.Top, width = shadow.Width, height = shadow.Height;
     Gdiplus::Bitmap layer(width, height, PixelFormat32bppARGB);
     Gdiplus::Rect area(0, 0, width, height);
     Gdiplus::BitmapData data;
 
-    for (int y = 0; y < height; y++)
-    {
-        for (int x = 0; x < width; x++)
-            mask[(size_t)y * width + x] =
-                BoxCoverage(left + x - box.X, top + y - box.Y - offset, box.Width, box.Height, corner);
-    }
-    for (int y = 0; y < height; y++)
-    {
-        for (int x = 0; x < width; x++)
-        {
-            double sum = 0.0;
-
-            for (int k = 0; k < (int)kernel.size(); k++)
-            {
-                int from = x + k - centre;
-
-                if (from >= 0 && from < width)
-                    sum += mask[(size_t)y * width + from] * kernel[k];
-            }
-            pass[(size_t)y * width + x] = sum;
-        }
-    }
     if (layer.LockBits(&area, Gdiplus::ImageLockModeWrite, PixelFormat32bppARGB, &data) != Gdiplus::Ok)
         return;
     for (int y = 0; y < height; y++)
@@ -301,20 +202,7 @@ FillShadow(Gdiplus::Graphics &graphics, Gdiplus::RectF box, float radius, float 
         UINT32 *row = (UINT32 *)((BYTE *)data.Scan0 + (INT_PTR)y * data.Stride);
 
         for (int x = 0; x < width; x++)
-        {
-            double sum = 0.0;
-            UINT level;
-
-            for (int k = 0; k < (int)kernel.size(); k++)
-            {
-                int from = y + k - centre;
-
-                if (from >= 0 && from < height)
-                    sum += pass[(size_t)from * width + x] * kernel[k];
-            }
-            level = (UINT)lround(min(1.0, max(0.0, sum)) * 255.0);
-            row[x] = (UINT32)(level * alpha / 255) << 24;
-        }
+            row[x] = (UINT32)(shadow.Levels[(size_t)y * width + x] * alpha / 255) << 24;
     }
     layer.UnlockBits(&data);
     graphics.DrawImage(&layer, Gdiplus::Rect(left, top, width, height), 0, 0, width, height, Gdiplus::UnitPixel);
@@ -958,6 +846,10 @@ protected:
                 if (WindowFromDC((HDC)wParam) != m_hwnd && PaintChildBackground((HDC)wParam))
                     return 1;
                 break;
+            case WM_PAINT:
+                if (m_Outdated)
+                    UpdateTheme();
+                break;
             case WM_SETTINGS_CONTROL:
                 ActivateControl((int)wParam, (int)lParam);
                 return 0;
@@ -1034,6 +926,12 @@ protected:
                              wParam == SPI_SETICONTITLELOGFONT ||
                              (!wParam && lParam && !lstrcmpiW((LPCWSTR)lParam, L"ImmersiveColorSet"));
 
+                if (theme && m_Committing)
+                {
+                    m_Outdated = true;
+                    RedrawWindow(m_hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+                    return 0;
+                }
                 m_Theme.SetFollowSystemColors(!IsThemeActive());
                 if (msg == WM_THEMECHANGED)
                     LoadWindowIcons();
@@ -1235,6 +1133,33 @@ private:
                 row.Pictures.clear();
             }
         }
+    }
+
+    /* A setting can send several theme notices while it is applied. They mark the page outdated, so that it is
+     * built once, when the theme engine paints the window or when the setting is done. */
+    void Commit(const Settings::RowCallback<void> &change, int value)
+    {
+        bool outer = m_Committing;
+
+        m_Committing = true;
+        m_Updated = false;
+        change(value);
+        m_Committing = outer;
+        if (m_Outdated)
+            UpdateTheme();
+        else if (!m_Updated)
+            Rebuild(FALSE);
+    }
+
+    void UpdateTheme()
+    {
+        m_Outdated = false;
+        m_Updated = true;
+        KillTimer(m_hwnd, TIMER_SETTING);
+        m_Theme.SetFollowSystemColors(!IsThemeActive());
+        LoadWindowIcons();
+        FrameWindow::HandleMessage(WM_THEMECHANGED, 0, 0);
+        Rebuild(FALSE);
     }
 
     void Rebuild(BOOL resetScroll)
@@ -3591,6 +3516,7 @@ private:
             registered = RegisterClassExW(&cls) != 0;
         }
         m_MenuItems.clear();
+        m_MenuShadow.clear();
         for (int i = 0; i < count; i++)
         {
             LRESULT length = SendMessageW(combo, CB_GETLBTEXTLEN, i, 0);
@@ -3788,7 +3714,10 @@ private:
         m_MenuImage = CreateDIBSection(NULL, &info, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
         if (!m_MenuImage)
             return;
-        ZeroMemory(bits, (size_t)w * h * 4);
+        if (m_MenuShadow.empty())
+            ZeroMemory(bits, (size_t)w * h * 4);
+        else
+            CopyMemory(bits, m_MenuShadow.data(), m_MenuShadow.size());
         {
             Gdiplus::Bitmap bitmap(w, h, w * 4, PixelFormat32bppPARGB, bits);
             Gdiplus::Graphics graphics(&bitmap);
@@ -3796,8 +3725,13 @@ private:
 
             graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
             graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-            FillShadow(graphics, body, 8.0f * s, 18.0f * s, 48.0f * s, dark ? 0x75 : 0x33);
-            FillShadow(graphics, body, 8.0f * s, 4.0f * s, 12.0f * s, dark ? 0x42 : 0x1A);
+            if (m_MenuShadow.empty())
+            {
+                FillShadow(graphics, body, 8.0f * s, 18.0f * s, 48.0f * s, dark ? 0x75 : 0x33);
+                FillShadow(graphics, body, 8.0f * s, 4.0f * s, 12.0f * s, dark ? 0x42 : 0x1A);
+                graphics.Flush(Gdiplus::FlushIntentionSync);
+                m_MenuShadow.assign(bits, bits + (size_t)w * h * 4);
+            }
             FillRoundF(graphics, body, 8.0f * s, Opaque(m_MenuBack));
             for (int i = 0; i < (int)m_MenuItems.size(); i++)
             {
@@ -4763,7 +4697,8 @@ private:
                     if (row.Change)
                     {
                         Settings::RowCallback<void> change = row.Change;
-                        change(row.Checked ? 0 : 1);
+                        Commit(change, row.Checked ? 0 : 1);
+                        return;
                     }
                     Rebuild(FALSE);
                     return;
@@ -4773,7 +4708,8 @@ private:
                     if (value >= 0 && value != row.Selected && row.Change)
                     {
                         Settings::RowCallback<void> change = row.Change;
-                        change(value);
+                        Commit(change, value);
+                        return;
                     }
                     Rebuild(FALSE);
                     return;
@@ -4781,7 +4717,8 @@ private:
                     if (!row.Live && row.Change)
                     {
                         Settings::RowCallback<void> change = row.Change;
-                        change(value);
+                        Commit(change, value);
+                        return;
                     }
                     Rebuild(FALSE);
                     return;
@@ -4983,6 +4920,10 @@ private:
     HWND m_Menu = NULL;
     HWND m_MenuOwner = NULL;
     HBITMAP m_MenuImage = NULL;
+    std::vector<BYTE> m_MenuShadow;
+    bool m_Committing = false;
+    bool m_Outdated = false;
+    bool m_Updated = false;
     std::vector<std::wstring> m_MenuItems;
     RECT m_MenuBody = { 0, 0, 0, 0 };
     int m_MenuMargin = 0;
@@ -5101,6 +5042,11 @@ ChooseSettingRow(LPCWSTR uri, LPCWSTR title, LPCWSTR option)
         {
             for (const SettingRow &row : group.Rows)
             {
+                if (row.Kind == RowKind::Toggle && row.Title == title && row.Change)
+                {
+                    row.Change(!lstrcmpiW(option, L"on"));
+                    return 0;
+                }
                 if (row.Kind != RowKind::Choice || row.Title != title || !row.Change)
                     continue;
                 for (size_t option_index = 0; option_index < row.Options.size(); option_index++)
