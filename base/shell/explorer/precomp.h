@@ -1,3 +1,6 @@
+#ifndef __NEW_START_MENU__
+#define __NEW_START_MENU__ 0
+#endif
 #ifndef _EXPLORER_PRECOMP__H_
 #define _EXPLORER_PRECOMP__H_
 
@@ -514,6 +517,25 @@ DECLARE_INTERFACE_(ITrayBandSite, IUnknown)
 #endif
 
 HRESULT CTrayBandSite_CreateInstance(IN ITrayWindow *tray, IN IDeskBand* pTaskBand, OUT ITrayBandSite** pBandSite);
+
+
+/*
+ * Classic Start menu support (available when __NEW_START_MENU__ == 0)
+ */
+IMenuPopup*
+CreateStartMenu(IN ITrayWindow *Tray,
+                OUT IMenuBand **ppMenuBand,
+                IN HBITMAP hbmBanner OPTIONAL,
+                IN BOOL bSmallIcons);
+HRESULT
+UpdateStartMenu(IN OUT IMenuPopup *pMenuPopup,
+                IN HBITMAP hbmBanner OPTIONAL,
+                IN BOOL bSmallIcons,
+                IN BOOL bRefresh);
+HRESULT CStartMenuBtnCtxMenu_CreateInstance(ITrayWindow *TrayWnd, IN HWND hWndOwner, IContextMenu **ppCtxMenu);
+VOID ShowCustomizeClassic(HINSTANCE, HWND);
+VOID ClearRecentAndMru(VOID);
+HRESULT CStartMenuSite_CreateInstance(IN OUT ITrayWindow *Tray, const IID &riid, PVOID *ppv);
 
 #include "startmnu2.h"
 #include "trayflyouts.h"

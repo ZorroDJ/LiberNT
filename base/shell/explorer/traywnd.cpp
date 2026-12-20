@@ -2161,6 +2161,13 @@ class CTrayWindow :
     BOOL m_DisplayChangePending;
     HWND m_StartAnchor;
 
+#if !__NEW_START_MENU__
+    CComPtr<IMenuBand>  m_StartMenuBand;
+    CComPtr<IMenuPopup> m_StartMenuPopup;
+    BOOL m_StartMenuDismissed;
+    LONG m_StartMenuDismissTime;
+#endif
+
     CComPtr<IDeskBand> m_TaskBand;
     CComPtr<IContextMenu> m_ContextMenu;
     HTHEME m_Theme;
@@ -2254,6 +2261,10 @@ public:
         m_DisplayChanging(FALSE),
         m_DisplayChangePending(FALSE),
         m_StartAnchor(NULL),
+#if !__NEW_START_MENU__
+        m_StartMenuDismissed(FALSE),
+        m_StartMenuDismissTime(0),
+#endif
         m_Theme(NULL),
         m_PlasmaStyle(NULL),
         m_Dock(FALSE),
@@ -2375,7 +2386,11 @@ public:
             ::SendMessageW(m_DesktopWnd, WM_PROGMAN_SAVESTATE, 0, 0);
 
         if (SHRestricted(REST_CLEARRECENTDOCSONEXIT))
+#if __NEW_START_MENU__
             StartMenu2_ClearHistory();
+#else
+            ClearRecentAndMru();
+#endif
     }
 
     LRESULT DoExitWindows()
@@ -2598,8 +2613,26 @@ public:
 
     VOID HideStartMenu()
     {
+#if __NEW_START_MENU__
         StartMenu2_Hide();
+#else
+        if (m_StartMenuPopup)
+            m_StartMenuPopup->OnSelect(MPOS_CANCELLEVEL);
+        else
+            StartMenu2_Hide();
+#endif
     }
+
+#if !__NEW_START_MENU__
+    VOID SelectStartMenu()
+    {
+        if (m_StartMenuPopup)
+            return;
+        m_StartMenuPopup.Attach(CreateStartMenu(this, &m_StartMenuBand,
+                                                LoadBitmapW(hExplorerInstance, MAKEINTRESOURCEW(IDB_STARTMENU)),
+                                                g_TaskbarSettings.sr.SmSmallIcons));
+    }
+#endif
 
     VOID ShowFolder(INT csidl, BOOL bExplore)
     {
@@ -4198,6 +4231,7 @@ ChangePos:
     void PopupStartMenu(HWND hwndAnchor = NULL, BOOL bFromClick = TRUE)
     {
         CWindow Anchor(hwndAnchor ? hwndAnchor : m_StartButton.m_hWnd);
+#if __NEW_START_MENU__
         RECT rcBtn;
 
         if (Anchor.GetWindowRect(&rcBtn) &&
@@ -4206,6 +4240,46 @@ ChangePos:
             m_StartAnchor = Anchor.m_hWnd;
             Anchor.SendMessageW(BM_SETSTATE, TRUE, 0);
         }
+#else
+        if (m_StartMenuPopup != NULL)
+        {
+            POINTL pt;
+            RECTL rcExclude;
+            DWORD dwFlags = 0;
+
+            if (Anchor.GetWindowRect((RECT*) &rcExclude))
+            {
+                switch (m_Position)
+                {
+                case ABE_BOTTOM:
+                    pt.x = rcExclude.left;
+                    pt.y = rcExclude.top;
+                    dwFlags |= MPPF_TOP;
+                    break;
+                case ABE_TOP:
+                    pt.x = rcExclude.left;
+                    pt.y = rcExclude.bottom;
+                    dwFlags |= MPPF_BOTTOM;
+                    break;
+                case ABE_LEFT:
+                    pt.x = rcExclude.right;
+                    pt.y = rcExclude.top;
+                    dwFlags |= MPPF_RIGHT;
+                    break;
+                case ABE_RIGHT:
+                    pt.x = rcExclude.left;
+                    pt.y = rcExclude.top;
+                    dwFlags |= MPPF_LEFT;
+                    break;
+                }
+
+                m_StartMenuPopup->Popup(&pt, &rcExclude, dwFlags);
+
+                m_StartAnchor = Anchor.m_hWnd;
+                Anchor.SendMessageW(BM_SETSTATE, TRUE, 0);
+            }
+        }
+#endif
     }
 
     void ProcessMouseTracking()
@@ -5229,7 +5303,11 @@ ChangePos:
         /* Load the saved tray window settings */
         RegLoadSettings();
 
+#if __NEW_START_MENU__
         StartMenu2_Create(this, m_hWnd);
+#else
+        SelectStartMenu();
+#endif
         TrayVolume_StartWatch();
         TrayBrightness_StartWatch();
         TrayNetwork_StartPortalWatch();
@@ -5469,7 +5547,14 @@ ChangePos:
         HookDockSolid(FALSE);
         DestroySecondaryTrays();
         TrayFlyouts_Destroy();
+#if __NEW_START_MENU__
         StartMenu2_Destroy();
+#else
+        if (m_StartMenuPopup)
+            IUnknown_SetSite(m_StartMenuPopup, NULL);
+        m_StartMenuBand.Release();
+        m_StartMenuPopup.Release();
+#endif
         if (m_PlasmaStyle && ShellThemeEngine())
             ShellThemeEngine()->CloseStyle(m_PlasmaStyle);
         m_PlasmaStyle = NULL;
@@ -6010,7 +6095,16 @@ ChangePos:
 
         if ((HWND) wParam == m_StartButton.m_hWnd)
         {
+#if __NEW_START_MENU__
             ShowQuickLinks(ppt);
+#else
+            if (!(m_StartButton.SendMessage(BM_GETSTATE, 0, 0) & BST_PUSHED))
+            {
+                CComPtr<IContextMenu> ctxMenu;
+                CStartMenuBtnCtxMenu_CreateInstance(this, m_hWnd, &ctxMenu);
+                TrackCtxMenu(ctxMenu, ppt, m_StartButton.m_hWnd, m_Position == ABE_BOTTOM, this);
+            }
+#endif
         }
         else
         {
@@ -6129,10 +6223,35 @@ HandleTrayContextMenu:
 
     LRESULT OnOpenStartMenu(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
     {
+#if __NEW_START_MENU__
         if (StartMenu2_IsVisible())
             HideStartMenu();
         else
             PopupStartMenu(StartAnchorFor(wParam), wParam != 0);
+#else
+        if (m_StartMenuPopup == NULL)
+        {
+            if (StartMenu2_IsVisible())
+                HideStartMenu();
+            else
+                PopupStartMenu(StartAnchorFor(wParam), wParam != 0);
+            return TRUE;
+        }
+
+        HWND hwndStartMenu;
+        HRESULT hr = IUnknown_GetWindow(m_StartMenuPopup, &hwndStartMenu);
+        if (FAILED_UNEXPECTEDLY(hr))
+            return FALSE;
+
+        /* The click that dismissed the menu must not open it again */
+        if (wParam && m_StartMenuDismissed && (LONG)lParam == m_StartMenuDismissTime)
+            return TRUE;
+
+        if (::IsWindowVisible(hwndStartMenu))
+            HideStartMenu();
+        else
+            PopupStartMenu(StartAnchorFor(wParam));
+#endif
         return TRUE;
     }
 
@@ -6647,6 +6766,27 @@ HandleTrayContextMenu:
     DECLARE_WND_CLASS_EX(L"Shell_TrayWnd", CS_DBLCLKS, COLOR_3DFACE)
 
     BEGIN_MSG_MAP(CTrayWindow)
+#if !__NEW_START_MENU__
+        if (m_StartMenuBand != NULL)
+        {
+            MSG Msg;
+            LRESULT lRet;
+
+            Msg.hwnd = m_hWnd;
+            Msg.message = uMsg;
+            Msg.wParam = wParam;
+            Msg.lParam = lParam;
+
+            if (m_StartMenuBand->TranslateMenuMessage(&Msg, &lRet) == S_OK)
+            {
+                lResult = lRet;
+                return TRUE;
+            }
+
+            wParam = Msg.wParam;
+            lParam = Msg.lParam;
+        }
+#endif
         MESSAGE_HANDLER(WM_THEMECHANGED, OnThemeChanged)
         MESSAGE_HANDLER(WM_SETTINGCHANGE, OnSettingChanged)
         NOTIFY_CODE_HANDLER(RBN_AUTOSIZE, OnRebarAutoSize) // Doesn't quite work ;P
@@ -6726,8 +6866,14 @@ HandleTrayContextMenu:
             if (Msg.message == WM_QUIT)
                 break;
 
-            TranslateMessage(&Msg);
-            DispatchMessage(&Msg);
+#if !__NEW_START_MENU__
+            if (m_StartMenuBand == NULL ||
+                m_StartMenuBand->IsMenuMessage(&Msg) != S_OK)
+#endif
+            {
+                TranslateMessage(&Msg);
+                DispatchMessage(&Msg);
+            }
         }
     }
 
@@ -6745,8 +6891,14 @@ HandleTrayContextMenu:
             if (!Ret || Ret == -1)
                 break;
 
-            TranslateMessage(&Msg);
-            DispatchMessage(&Msg);
+#if !__NEW_START_MENU__
+            if (m_StartMenuBand == NULL ||
+                m_StartMenuBand->IsMenuMessage(&Msg) != S_OK)
+#endif
+            {
+                TranslateMessage(&Msg);
+                DispatchMessage(&Msg);
+            }
         }
     }
 
@@ -6799,6 +6951,10 @@ HandleTrayContextMenu:
 
     virtual HRESULT RaiseStartButton()
     {
+#if !__NEW_START_MENU__
+        m_StartMenuDismissed = TRUE;
+        m_StartMenuDismissTime = GetMessageTime();
+#endif
         m_StartButton.SendMessageW(BM_SETSTATE, FALSE, 0);
         if (m_StartAnchor != NULL && m_StartAnchor != m_StartButton.m_hWnd && ::IsWindow(m_StartAnchor))
             ::SendMessageW(m_StartAnchor, BM_SETSTATE, FALSE, 0);

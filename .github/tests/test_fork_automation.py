@@ -56,6 +56,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(build["jobs"]["build-linux"]["strategy"]["matrix"]["include"],
                          [{"compiler": "clang", "arch": "amd64", "build": "release"}])
 
+    def test_fork_defaults_to_classic_start_menu(self):
+        explorer = ROOT / "base/shell/explorer"
+        self.assertIn("#define __NEW_START_MENU__ 0", (explorer / "precomp.h").read_text())
+        self.assertIn('option(NEW_START_MENU "Use the new Start menu" OFF)', (explorer / "CMakeLists.txt").read_text())
+        for name in ("startmnu.cpp", "startmnusite.cpp", "startmnucust.cpp", "startctxmnu.cpp"):
+            self.assertTrue((explorer / name).is_file(), name)
+        self.assertTrue((explorer / "res/bmp/158.bmp").is_file())
+
     def test_protected_manifest_is_valid(self):
         pairs = [line.split() for line in (ROOT / ".github/protected-files.txt").read_text().splitlines()]
         self.assertEqual(len({p[1] for p in pairs}), len(pairs))

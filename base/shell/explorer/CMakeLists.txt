@@ -1,5 +1,12 @@
 PROJECT(SHELL)
 
+option(NEW_START_MENU "Use the new Start menu" OFF)
+if(NEW_START_MENU)
+    add_definitions(-D__NEW_START_MENU__=1)
+else()
+    add_definitions(-D__NEW_START_MENU__=0)
+endif()
+
 if(DBG)
     add_definitions(-D_DEBUG=1) # CORE-17505
 endif()
@@ -24,6 +31,10 @@ list(APPEND SOURCE
     plasmatray.cpp
     quicklinks.cpp
     startbutton.cpp
+    startctxmnu.cpp
+    startmnu.cpp
+    startmnucust.cpp
+    startmnusite.cpp
     taskicon.cpp
     startmnu2.cpp
     syspager.cpp
