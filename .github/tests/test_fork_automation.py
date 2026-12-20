@@ -56,10 +56,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(build["jobs"]["build-linux"]["strategy"]["matrix"]["include"],
                          [{"compiler": "clang", "arch": "amd64", "build": "release"}])
 
-    def test_fork_defaults_to_classic_start_menu(self):
+    def test_fork_defaults_to_windows7_start_menu(self):
         explorer = ROOT / "base/shell/explorer"
-        self.assertIn("#define __NEW_START_MENU__ 0", (explorer / "precomp.h").read_text())
-        self.assertIn('option(NEW_START_MENU "Use the new Start menu" OFF)', (explorer / "CMakeLists.txt").read_text())
+        precomp = (explorer / "precomp.h").read_text()
+        cmake = (explorer / "CMakeLists.txt").read_text()
+        self.assertIn("#define __NEW_START_MENU__ 1", precomp)
+        self.assertIn("#define __START_MENU_EARZU__ 0", precomp)
+        self.assertIn("option(NEW_START_MENU", cmake)
+        self.assertIn("ON)", cmake)
+        self.assertIn("option(EARZU_START_MENU", cmake)
         for name in ("startmnu.cpp", "startmnusite.cpp", "startmnucust.cpp", "startctxmnu.cpp"):
             self.assertTrue((explorer / name).is_file(), name)
         self.assertTrue((explorer / "res/bmp/158.bmp").is_file())

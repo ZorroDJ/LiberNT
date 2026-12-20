@@ -1,5 +1,9 @@
 #ifndef __NEW_START_MENU__
-#define __NEW_START_MENU__ 0
+#define __NEW_START_MENU__ 1
+#endif
+
+#ifndef __START_MENU_EARZU__
+#define __START_MENU_EARZU__ 0
 #endif
 #ifndef _EXPLORER_PRECOMP__H_
 #define _EXPLORER_PRECOMP__H_

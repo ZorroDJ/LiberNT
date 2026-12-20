@@ -1,10 +1,16 @@
 PROJECT(SHELL)
 
-option(NEW_START_MENU "Use the new Start menu" OFF)
+option(NEW_START_MENU "Use the Windows 7-like StartMenu2 instead of the classic XP menu" ON)
+option(EARZU_START_MENU "Use the Earzu/Windows 11 StartMenu2 layout" OFF)
 if(NEW_START_MENU)
     add_definitions(-D__NEW_START_MENU__=1)
 else()
     add_definitions(-D__NEW_START_MENU__=0)
+endif()
+if(EARZU_START_MENU)
+    add_definitions(-D__START_MENU_EARZU__=1)
+else()
+    add_definitions(-D__START_MENU_EARZU__=0)
 endif()
 
 if(DBG)

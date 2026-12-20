@@ -3409,7 +3409,11 @@ public:
 
         m_uPosition = uPos;
         m_bClassic = !IsAppThemed();
+#if __START_MENU_EARZU__
         m_bEarzu = StartMenu2_DockDesign();
+#else
+        m_bEarzu = FALSE;
+#endif
         LNT_PANEL_LAYOUT Dock;
         LNT_PANEL_ALIGNMENT Align = !m_bClassic && GetAdvancedBool(L"TaskbarAl", FALSE) ? LntPanelAlignCenter
                                                                                         : LntPanelAlignLeft;
@@ -4713,6 +4717,7 @@ HRESULT StartMenu2_Popup(IN HWND hwndPanel, IN const RECT *prcStartBtn, IN UINT 
         return E_FAIL;
     if (Engine && Engine->ActiveLauncher(&Launcher) != S_OK)
         Launcher = LntLauncherDefault;
+#if __START_MENU_EARZU__
     if (Launcher != LntLauncherDefault)
     {
         /* TODO: Kicker and the application dashboard open Kickoff until they exist */
@@ -4720,6 +4725,10 @@ HRESULT StartMenu2_Popup(IN HWND hwndPanel, IN const RECT *prcStartBtn, IN UINT 
         if (hr != E_NOTIMPL)
             return hr;
     }
+#else
+    UNREFERENCED_PARAMETER(Launcher);
+    UNREFERENCED_PARAMETER(hr);
+#endif
     return g_pStartMenu2->Popup(hwndPanel, prcStartBtn, uPosition, bFromClick);
 }
 
