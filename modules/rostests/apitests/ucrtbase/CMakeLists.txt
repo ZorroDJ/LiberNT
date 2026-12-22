@@ -22,6 +22,7 @@ list(APPEND SOURCE
     fenv_update.c
     fenv_rounding.c
     math_edge.c
+    fpflags.c
     startup_command_line.c
     startup_argv_config.c
     startup_environment.c
@@ -33,6 +34,7 @@ list(APPEND SOURCE
     string_ncasecmp.c
     mbstring_search.c
     math_norm.c
+    rand.c
     memset.c
     runtime_fma3.c
     fpclass_helpers_classify.c
@@ -95,6 +97,7 @@ list(APPEND SOURCE
     mbsconv_wctomb.c
     iswxdigit.c
     fmod_special.c
+    float_legacy.c
     _wctomb_l.c
     mbstowcs_s.c
     ../crt/_isnan.c
@@ -186,6 +189,11 @@ list(APPEND SOURCE
     ldexp_status.c
     bsearch.c
     ../crt/fma.c
+    ../crt/_ui64toa.c
+    ../crt/_i64toa.c
+    ../crt/_ultoa.c
+    ../crt/_ltoa.c
+    ../crt/_itoa.c
     _memccpy.c
     ../crt/log.c
     _strcoll_l.c

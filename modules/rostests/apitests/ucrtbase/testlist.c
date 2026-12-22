@@ -65,6 +65,7 @@ extern void func_wstring_token_legacy(void);
 extern void func_string_casecmp(void);
 extern void func_string_ncasecmp(void);
 extern void func_math_norm(void);
+extern void func_rand(void);
 extern void func_memset(void);
 extern void func_runtime_fma3(void);
 extern void func_fphelpers_classify(void);
@@ -135,7 +136,13 @@ extern void func_mbsconv_to_multibyte(void);
 extern void func_mbsconv_to_wide(void);
 extern void func_mbsconv_wctomb(void);
 extern void func_iswxdigit(void);
+extern void func__itoa(void);
+extern void func__ltoa(void);
+extern void func__ultoa(void);
+extern void func__i64toa(void);
+extern void func__ui64toa(void);
 extern void func_fmod_special(void);
+extern void func_float_legacy(void);
 extern void func__wctomb_l(void);
 extern void func_mbstowcs_s(void);
 extern void func__isnan(void);
@@ -198,6 +205,7 @@ extern void func__ismbbkana_l(void);
 extern void func_wcsrtombs_s(void);
 extern void func_exp2_range(void);
 extern void func_exp_pow_status(void);
+extern void func_fpflags(void);
 extern void func_nan_domain_status(void);
 extern void func_strspn(void);
 extern void func_mbrtoc16(void);
@@ -437,6 +445,7 @@ const struct test winetest_testlist[] =
     { "string_casecmp", func_string_casecmp },
     { "string_ncasecmp", func_string_ncasecmp },
     { "math_norm", func_math_norm },
+    { "rand", func_rand },
     { "memset", func_memset },
     { "runtime_fma3", func_runtime_fma3 },
     { "fphelpers_classify", func_fphelpers_classify },
@@ -507,7 +516,13 @@ const struct test winetest_testlist[] =
     { "mbsconv_to_wide", func_mbsconv_to_wide },
     { "mbsconv_wctomb", func_mbsconv_wctomb },
     { "iswxdigit", func_iswxdigit },
+    { "_itoa", func__itoa },
+    { "_ltoa", func__ltoa },
+    { "_ultoa", func__ultoa },
+    { "_i64toa", func__i64toa },
+    { "_ui64toa", func__ui64toa },
     { "fmod_special", func_fmod_special },
+    { "float_legacy", func_float_legacy },
     { "_wctomb_l", func__wctomb_l },
     { "mbstowcs_s", func_mbstowcs_s },
     { "_isnan", func__isnan },
@@ -570,6 +585,7 @@ const struct test winetest_testlist[] =
     { "wcsrtombs_s", func_wcsrtombs_s },
     { "exp2_range", func_exp2_range },
     { "exp_pow_status", func_exp_pow_status },
+    { "fpflags", func_fpflags },
     { "nan_domain_status", func_nan_domain_status },
     { "strspn", func_strspn },
     { "mbrtoc16", func_mbrtoc16 },
