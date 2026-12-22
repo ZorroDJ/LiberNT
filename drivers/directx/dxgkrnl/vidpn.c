@@ -2913,6 +2913,7 @@ DxgkpDrainConnectionChanges(
                  * documented response; a failure on that commit's own
                  * SetTimingsFromVidPn result is retried there, bounded. */
                 DxgkpSetLinkConfiguring(Adapter, Args.ConnectionChange.TargetId, FALSE);
+                DxgkDisplaySetLinkFailed(Adapter, Args.ConnectionChange.TargetId, TRUE);
                 LinkFailed = TRUE;
                 DXGKRNL_WARN("CONNECTOR_CHANGE: adapter %p target %u link "
                              "training failed; the rebuild retries with "
@@ -2930,6 +2931,7 @@ DxgkpDrainConnectionChanges(
                 DxgkpSetLinkConfiguring(Adapter, Args.ConnectionChange.TargetId,
                                         Args.ConnectionChange.ConnectionStatus ==
                                             LinkConfigurationStarted);
+                DxgkDisplaySetLinkFailed(Adapter, Args.ConnectionChange.TargetId, FALSE);
                 if (Args.ConnectionChange.ConnectionStatus == LinkConfigurationSucceeded)
                     RearmVsync = TRUE;
                 DXGKRNL_TRACE("CONNECTOR_CHANGE: adapter %p target %u link "
@@ -8431,6 +8433,7 @@ DxgkQueryResourceInfo(
     _Inout_ D3DKMT_QUERYRESOURCEINFO *pQueryResourceInfo)
 {
     PDXGKRNL_ADAPTER Adapter = NULL;
+    PDXGKRNL_ADAPTER Render = NULL;
     PDXGKRNL_DEVICE Device = NULL;
     PDXGKVMM_RESOURCE Resource = NULL;
     PDXGKVMM_ALLOCATION *Allocations = NULL;
@@ -8450,10 +8453,22 @@ DxgkQueryResourceInfo(
         return STATUS_INVALID_PARAMETER;
 
     Status = DxgkVidMmReferenceResource(pQueryResourceInfo->hGlobalShare, TRUE, NULL, &Resource);
-    if (!NT_SUCCESS(Status) || Resource->Adapter != Adapter)
+    if (!NT_SUCCESS(Status))
     {
         Status = STATUS_INVALID_HANDLE;
         goto Cleanup;
+    }
+    if (Resource->Adapter != Adapter)
+    {
+        if (Adapter->MiniportContext && Adapter->MiniportContext->IsBasicDisplayFallback)
+            Render = DxgkReferenceBasicRender(&Adapter->AdapterLuid);
+        if (!Render || Resource->Adapter != Render)
+        {
+            Status = STATUS_INVALID_HANDLE;
+            goto Cleanup;
+        }
+        ASSERT(Render != Adapter);
+        Adapter = Render;
     }
 
     Status = DxgkVidMmSnapshotResourceAllocations(Resource, Adapter, &Allocations, &AllocationCount, &TotalPrivateDriverDataSize);
@@ -8486,6 +8501,8 @@ Cleanup:
         DxgkVidMmReleaseAllocationSnapshot(Allocations, AllocationCount);
     if (Resource != NULL)
         DxgkVidMmDereferenceResource(Resource);
+    if (Render != NULL)
+        DxgkDereferenceAdapter(Render);
     DxgkDereferenceDevice(Device);
     return Status;
 }
