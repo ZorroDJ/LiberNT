@@ -20,6 +20,9 @@ list(APPEND SOURCE
     ExportForwarders.c
     IsValidRelativeSecurityDescriptor.c
     LoadStringBase.c
+    LockedFilePages.c
+    MappedFileCoherency.c
+    MappedFileEdges.c
     NamedPipeAttribute.c
     ObjectCreation.c
     OfferVirtualMemory.c
@@ -30,6 +33,7 @@ list(APPEND SOURCE
     AlternateComputerNames.c
     ReplacePartitionUnit.c
     TerminateProcessOnMemoryExhaustion.c
+    UncachedReadAfterGrowth.c
     UniversalThunks.c
     LoadAppInitDlls.c
     ComPlusPackageInstallStatus.c
@@ -61,7 +65,9 @@ list(APPEND SOURCE
     PrefetchVirtualMemory.c
     ProcessActCtxDependency.c
     ProcessAddressSpaceIsolation.c
+    ConsoleCloseEvent.c
     ConsoleCommandHistory.c
+    CompressedAllocation.c
     ConsoleCP.c
     ConsoleCtrlCRead.c
     ConsoleFontInfo.c
@@ -124,6 +130,7 @@ list(APPEND SOURCE
     WriteProcessMemoryAccess.c
     EnumDateTimeFormats.c
     EnumSystemCodePages.c
+    EventLogMessages.c
     FindActCtxSectionStringW.c
     FileStorageInfo.c
     FileIoOverlappedRange.c
@@ -136,6 +143,7 @@ list(APPEND SOURCE
     FLS.c
     FlushProcessWriteBuffers.c
     FormatMessage.c
+    FragmentedFileGrowth.c
     GetComputerNameEx.c
     GetCPInfo.c
     GetCurrentDirectory.c
@@ -161,6 +169,7 @@ list(APPEND SOURCE
     GetUILanguageInfo.c
     GetVolumeInformation.c
     GetWsChangesEx.c
+    HardwareDescription.c
     HeapLowFragmentation.c
     HighResolutionTimerClock.c
     HeapSummary.c
@@ -204,14 +213,18 @@ list(APPEND SOURCE
     SharedMemoryTransfer.c
     MapFlush.c
     StarvationBoost.c
+    DeleteTimerQueueTimer.c
     SystemTimeChangeTimers.c
     TzSpecificLocalTimeEx.c
     TimeZoneKeepsTime.c
+    TimeZonePanelDisabledDst.c
+    TimeZonePanelSelection.c
     TimeZoneKeyNameType.c
     StdHandleInheritance.c
     StdHandleStartupFlags.c
     StreamRename.c
     StrippedImageLayout.c
+    PosixDelete.c
     PosixRename.c
     LocaleNameToLCID.c
     lstrcpynW.c
@@ -239,8 +252,10 @@ list(APPEND SOURCE
     PseudoConsoleDuplexPipe.c
     PseudoConsoleLifetime.c
     PseudoConsoleNamedPipe.c
+    PseudoConsoleTitle.c
     PseudoConsoleVtInput.c
     PseudoConsoleVtOutput.c
+    PseudoConsoleWin32Input.c
     PssSnapshot.c
     PssWalk.c
     PrivMoveFileIdentityW.c
@@ -346,7 +361,7 @@ add_executable(kernel32_apitest
 
 target_link_libraries(kernel32_apitest wine ${PSEH_LIB})
 set_module_type(kernel32_apitest win32cui)
-add_delay_importlibs(kernel32_apitest advapi32 shlwapi)
+add_delay_importlibs(kernel32_apitest advapi32 shlwapi ws2_32)
 add_importlibs(kernel32_apitest advapi32 netapi32 user32 gdi32 wintrust msvcrt kernel32 ntdll)
 add_dependencies(kernel32_apitest FormatMessage kernel32_consoleversion kernel32_actctxchild kernel32_actctxdep)
 add_pch(kernel32_apitest precomp.h "${PCH_SKIP_SOURCE}")
