@@ -21,6 +21,7 @@ extern void func_AcceptNullAddress(void);
 extern void func_Wsock32Options(void);
 extern void func_SocketCreateFails(void);
 extern void func_SocketTimeouts(void);
+extern void func_BindSharing(void);
 extern void func_ReuseDelivery(void);
 extern void func_addresslistsort(void);
 extern void func_afunix(void);
@@ -50,12 +51,15 @@ extern void func_LoopbackRange(void);
 extern void func_recv(void);
 extern void func_send(void);
 extern void func_sendto_neighbor(void);
+extern void func_mptcp(void);
 extern void func_tcp_connected_options(void);
 extern void func_tcp_failover(void);
 extern void func_tcp_keepalive(void);
 extern void func_tcp_nodelay(void);
+extern void func_RioQuery(void);
 extern void func_TransmitFile(void);
 extern void func_udp_connreset(void);
+extern void func_udp_firstsend(void);
 extern void func_udp_queue(void);
 extern void func_udp_quic(void);
 extern void func_WSAAsync(void);
@@ -89,6 +93,7 @@ const struct test winetest_testlist[] =
     { "Wsock32Options", func_Wsock32Options },
     { "SocketCreateFails", func_SocketCreateFails },
     { "SocketTimeouts", func_SocketTimeouts },
+    { "BindSharing", func_BindSharing },
     { "ReuseDelivery", func_ReuseDelivery },
     { "addresslistsort", func_addresslistsort },
     { "afunix", func_afunix },
@@ -118,11 +123,13 @@ const struct test winetest_testlist[] =
     { "recv", func_recv },
     { "send", func_send },
     { "sendto_neighbor", func_sendto_neighbor },
+    { "mptcp", func_mptcp },
     { "tcp_connected_options", func_tcp_connected_options },
     { "tcp_failover", func_tcp_failover },
     { "tcp_keepalive", func_tcp_keepalive },
     { "tcp_nodelay", func_tcp_nodelay },
     { "udp_connreset", func_udp_connreset },
+    { "udp_firstsend", func_udp_firstsend },
     { "udp_queue", func_udp_queue },
     { "udp_quic", func_udp_quic },
     { "WSAAsync", func_WSAAsync },
@@ -130,6 +137,7 @@ const struct test winetest_testlist[] =
     { "WSAIoctl", func_WSAIoctl },
     { "tcp_initial_rto", func_tcp_initial_rto },
     { "WSARecv", func_WSARecv },
+    { "RioQuery", func_RioQuery },
     { "TransmitFile", func_TransmitFile },
     { "WSASendMsg", func_WSASendMsg },
     { "WSASendMsgAutoBind", func_WSASendMsgAutoBind },

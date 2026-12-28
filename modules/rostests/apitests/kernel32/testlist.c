@@ -2,6 +2,7 @@
 #define STANDALONE
 #include <apitest.h>
 
+extern void func_LocaleDisplayName(void);
 extern void func_CommReadTimeout(void);
 extern void func_DelayLoadFailureHook(void);
 extern void func_IsDeveloperModeEnabled(void);
@@ -44,6 +45,7 @@ extern void func_CreateSymbolicLinkDevMode(void);
 extern void func_VerifyPackageNames(void);
 extern void func_VirtualUnlock(void);
 extern void func_SataDiskAddress(void);
+extern void func_SmartIoctl(void);
 extern void func_ExportStubs(void);
 extern void func_DirectoryEntryUpdates(void);
 extern void func_Mailslot(void);
@@ -88,6 +90,7 @@ extern void func_OplockCreate(void);
 extern void func_OplockFilter(void);
 extern void func_OplockLevel2Break(void);
 extern void func_CopyFileProgress(void);
+extern void func_CopyFileSharing(void);
 extern void func_CpuSetsApi(void);
 extern void func_CreateAfterMissingName(void);
 extern void func_CreateDirectoryReparse(void);
@@ -109,6 +112,7 @@ extern void func_DeleteFileCase(void);
 extern void func_DeleteFileOpenHandle(void);
 extern void func_DeviceIoControl(void);
 extern void func_DiskAttributes(void);
+extern void func_DiskDumpRequests(void);
 extern void func_DiskSignatureCollision(void);
 extern void func_DispatcherStress(void);
 extern void func_ProcessorAffinity(void);
@@ -128,6 +132,7 @@ extern void func_FileInfoByHandleEx(void);
 extern void func_FileObjectId(void);
 extern void func_FiberFloatSwitch(void);
 extern void func_FindFiles(void);
+extern void func_FindFirstFileExFlags(void);
 extern void func_FindPackagesByPackageFamily(void);
 extern void func_FLS(void);
 extern void func_FlushProcessWriteBuffers(void);
@@ -247,6 +252,7 @@ extern void func_PrivMoveFileIdentityW(void);
 extern void func_RenameAsyncHandle(void);
 extern void func_RenameDirectoryOldPath(void);
 extern void func_RenameReplaceRestore(void);
+extern void func_RenameRootDirectory(void);
 extern void func_BackupSemanticsAccess(void);
 extern void func_QueueUserAPC(void);
 extern void func_QueryProcessCycleTime(void);
@@ -401,6 +407,7 @@ const struct test winetest_testlist[] =
     { "VerifyPackageNames", func_VerifyPackageNames },
     { "VirtualUnlock", func_VirtualUnlock },
     { "SataDiskAddress", func_SataDiskAddress },
+    { "SmartIoctl", func_SmartIoctl },
     { "Mailslot", func_Mailslot },
     { "DirectoryEntryUpdates", func_DirectoryEntryUpdates },
     { "Arm64ThreadContext",          func_Arm64ThreadContext },
@@ -445,6 +452,7 @@ const struct test winetest_testlist[] =
     { "OplockFilter",            func_OplockFilter },
     { "OplockLevel2Break",            func_OplockLevel2Break },
     { "CopyFileProgress",            func_CopyFileProgress },
+    { "CopyFileSharing",             func_CopyFileSharing },
     { "CpuSetsApi",                  func_CpuSetsApi },
     { "CreateAfterMissingName",      func_CreateAfterMissingName },
     { "CreateDirectoryReparse",      func_CreateDirectoryReparse },
@@ -466,6 +474,7 @@ const struct test winetest_testlist[] =
     { "DeleteFileOpenHandle",        func_DeleteFileOpenHandle },
     { "DeviceIoControl",             func_DeviceIoControl },
     { "DiskAttributes",              func_DiskAttributes },
+    { "DiskDumpRequests",            func_DiskDumpRequests },
     { "DiskSignatureCollision",      func_DiskSignatureCollision },
     { "DispatcherStress",            func_DispatcherStress },
     { "ProcessorAffinity",           func_ProcessorAffinity },
@@ -485,6 +494,7 @@ const struct test winetest_testlist[] =
     { "FileObjectId",                func_FileObjectId },
     { "FiberFloatSwitch",            func_FiberFloatSwitch },
     { "FindFiles",                   func_FindFiles },
+    { "FindFirstFileExFlags",        func_FindFirstFileExFlags },
     { "FindPackagesByPackageFamily", func_FindPackagesByPackageFamily },
     { "FLS",                         func_FLS },
     { "FlushProcessWriteBuffers",    func_FlushProcessWriteBuffers },
@@ -604,6 +614,7 @@ const struct test winetest_testlist[] =
     { "RenameAsyncHandle",           func_RenameAsyncHandle },
     { "RenameDirectoryOldPath",      func_RenameDirectoryOldPath },
     { "RenameReplaceRestore",        func_RenameReplaceRestore },
+    { "RenameRootDirectory",         func_RenameRootDirectory },
     { "BackupSemanticsAccess",       func_BackupSemanticsAccess },
     { "QueueUserAPC",                func_QueueUserAPC },
     { "QueryProcessCycleTime",       func_QueryProcessCycleTime },
@@ -708,5 +719,6 @@ const struct test winetest_testlist[] =
     { "ObjectCreation", func_ObjectCreation },
     { "ReplacePartitionUnit", func_ReplacePartitionUnit },
     { "LoadStringByReference", func_LoadStringByReference },
+    { "LocaleDisplayName", func_LocaleDisplayName },
     { 0, 0 }
 };

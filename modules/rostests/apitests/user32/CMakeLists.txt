@@ -14,6 +14,7 @@ list(APPEND SOURCE
     AltTabHook.c
     AnimatedCursor.c
     AttachThreadInput.c
+    AttachedInputLanguage.c
     AttachedQueueMouseMove.c
     BoolReturnValues.c
     ../include/msgtrace.c
@@ -30,6 +31,7 @@ list(APPEND SOURCE
     CharFuncs.c
     ClassicHiDpi.c
     ClipCursor.c
+    ClipCursorForeground.c
     CompositorWindows.c
     CloseWindow.c
     ConsoleControl.c
@@ -41,6 +43,7 @@ list(APPEND SOURCE
     ControlColorOtherThread.c
     CopyImage.c
     CopyImage_Icon.c
+    CopyImage_DataFile.c
     CursorDisplayChange.c
     CursorPresentation.c
     CreateDialog.c
@@ -66,6 +69,7 @@ list(APPEND SOURCE
     CreateWindowEx.c
     CreateWindowThreadExit.c
     CrossThreadChildDestroy.c
+    ChildPosParentMove.c
     CrossThreadWindowPos.c
     DefaultWindowMonitor.c
     DeferWindowPos.c
@@ -79,6 +83,7 @@ list(APPEND SOURCE
     DialogAccelerator.c
     DialogDpiChangeBehavior.c
     DialogShellFont.c
+    DialogOwnerDestroyed.c
     DisplayConfigTarget.c
     DM_REPOSITION.c
     Dpi.c
@@ -97,6 +102,7 @@ list(APPEND SOURCE
     MirroredScrollBar.c
     EnableScrollBar.c
     EnumDisplaySettings.c
+    FocusInputLanguage.c
     ForegroundAfterClick.c
     ForegroundLockClick.c
     ForegroundAfterHide.c
@@ -135,6 +141,7 @@ list(APPEND SOURCE
     GetWindowPlacement.c
     GhostWindow.c
     GW_ENABLEDPOPUP.c
+    HardErrorTerminate.c
     HiddenChildWindowPos.c
     HiddenTopmostActivation.c
     ImeWindow.c
@@ -157,6 +164,7 @@ list(APPEND SOURCE
     LntMenuMetrics.c
     LntScrollMetrics.c
     LoadImage.c
+    LoadImage_SharedSize.c
     LoadImageGCC.c
     LookupIconIdFromDirectoryEx.c
     MainDisplaySettings.c
@@ -195,6 +203,7 @@ list(APPEND SOURCE
     NonClientPaint.c
     NonClientUpdate.c
     OccludedPageSwitch.c
+    OwnedWindowAttach.c
     OwnedZOrder.c
     OwnerDestroy.c
     OwnerDrawButtonCues.c
@@ -272,9 +281,11 @@ list(APPEND SOURCE
     UncoveredWindow.c
     UnpumpedWindow.c
     UpdateRegion.c
+    UserHandleCount.c
     UserHandleGrantAccess.c
     VirtualKey.c
     WaitForInputIdle.c
+    WaitMessage.c
     WaitWinEvent.c
     WindowBand.c
     WindowStationErrors.c
@@ -284,6 +295,8 @@ list(APPEND SOURCE
     WindowPlacementWorkArea.c
     WindowPosInsertAfter.c
     WindowProcCallbackFailure.c
+    WindowProcRegisters.c
+    WindowCreateTerminate.c
     WndProc.c
     wsprintf.c)
 

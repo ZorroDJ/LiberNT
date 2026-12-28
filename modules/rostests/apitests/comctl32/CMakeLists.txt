@@ -1,6 +1,7 @@
 
 list(APPEND SOURCE
     ../include/msgtrace.c
+    AnimateFrameSize.c
     button.c
     ButtonBoxPlacement.c
     ButtonClickPoint.c
@@ -42,12 +43,14 @@ list(APPEND SOURCE
     PropSheetTitle.c
     PropSheetWizardInit.c
     RebarColors.c
+    RtlReading.c
     ScrollBarControl.c
     TabControlKeys.c
     StatusBarResize.c
     SysLinkIdealSize.c
     TaskDialogFont.c
     TaskDialogTitle.c
+    TrackbarRangeThumb.c
     TreeViewItemOffset.c
     TreeViewItemRect.c
     TreeViewLabelEdit.c
